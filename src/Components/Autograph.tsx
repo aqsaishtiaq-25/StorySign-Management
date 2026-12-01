@@ -51,7 +51,7 @@ const FEE_FILTER_ITEMS: { value: FeeHistoryFilter; label: string }[] = [
 /** Icon wrapper: fixed crisp icon size so it never distorts on narrow screens */
 const Ico = ({
   icon: Icon,
-  n,
+
   min,
   color,
 }: {
