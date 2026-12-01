@@ -17,6 +17,7 @@ import {
   ActionIcon,
   Menu,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 
 import { MdSearch, MdFilterList, MdAdd } from "react-icons/md";
 import { FaPen, FaTrashAlt } from "react-icons/fa";
@@ -132,6 +133,8 @@ interface SubscriberRow {
 
 export default function SubscriptionPlans() {
   const navigate = useNavigate();
+  const isCompact = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
 
   const accent = "#FFE8B6";
   const dark = "#211E1E";
@@ -393,8 +396,8 @@ export default function SubscriptionPlans() {
     : null;
   const authorPlans = plans.filter((p) => p.isActive);
 
-  const planCols = Math.min(Math.max(plans.length, 2), 3);
-  const authorPlanCols = Math.min(Math.max(authorPlans.length, 2), 3);
+  const planCols = Math.min(Math.max(plans.length, 1), 3);
+  const authorPlanCols = Math.min(Math.max(authorPlans.length, 1), 3);
 
   const handleSelectFilter = (next: SubStatusFilter) => {
     setStatusFilter(next);
@@ -603,7 +606,7 @@ export default function SubscriptionPlans() {
 
     return {
       backgroundColor: "rgba(129, 64, 31, 0.15)",
-      color: "#B96835",
+      color: "#E99A70",
       border: "1px solid #71391F",
     };
   };
@@ -623,15 +626,17 @@ export default function SubscriptionPlans() {
 
   const thStyle = {
     color: accent,
-    fontSize: "14px",
+    fontSize: isCompact ? "12px" : "14px",
     fontWeight: 700,
     paddingTop: 10,
     paddingBottom: 10,
     borderBottom: "none",
+    whiteSpace: "nowrap" as const,
   };
 
   const tdStyle = {
     borderBottom: "1px solid rgba(255,255,255,0.12)",
+    whiteSpace: "nowrap" as const,
   };
 
   const inputStyles = {
@@ -660,6 +665,7 @@ export default function SubscriptionPlans() {
       border: "1px solid #81401F",
       color: "#81401F",
       backgroundColor: "transparent",
+      flexShrink: 0,
     },
   };
 
@@ -675,10 +681,10 @@ export default function SubscriptionPlans() {
         <Box
           style={{
             backgroundColor: dark,
-            borderRadius: "20px",
+            borderRadius: isMobile ? "16px" : "20px",
             flex: 1,
             minHeight: 0,
-            padding: "20px",
+            padding: isMobile ? "14px" : "20px",
             boxSizing: "border-box",
           }}
         >
@@ -694,12 +700,13 @@ export default function SubscriptionPlans() {
         <Box
           style={{
             backgroundColor: dark,
-            borderRadius: "20px",
+            borderRadius: isMobile ? "16px" : "20px",
             flex: 1,
             minHeight: 0,
-            padding: "20px",
+            padding: isMobile ? "14px" : "20px",
             boxSizing: "border-box",
             overflowY: "auto",
+            overflowX: "hidden",
             scrollbarWidth: "none",
           }}
         >
@@ -721,7 +728,7 @@ export default function SubscriptionPlans() {
             </Text>
           )}
 
-          <Text size="22px" fw={700} c={accent} mb={12}>
+          <Text size={isMobile ? "18px" : "22px"} fw={700} c={accent} mb={12}>
             My Subscription
           </Text>
 
@@ -749,12 +756,18 @@ export default function SubscriptionPlans() {
               style={{
                 border: "1px solid rgba(255,232,182,0.25)",
                 borderRadius: "12px",
-                padding: "16px 18px",
+                padding: isMobile ? "14px" : "16px 18px",
                 boxSizing: "border-box",
               }}
             >
-              <Flex justify="space-between" align="center" mb={12}>
-                <Group gap={12} align="center">
+              <Flex
+                justify="space-between"
+                align="center"
+                wrap="wrap"
+                gap={8}
+                mb={12}
+              >
+                <Group gap={10} align="center" wrap="wrap">
                   <Text size="18px" fw={700} c={accent}>
                     {myPlan?.name ?? "Your plan"}
                   </Text>
@@ -780,8 +793,8 @@ export default function SubscriptionPlans() {
                 </Text>
               </Flex>
 
-              <Flex gap={40} align="center" justify="space-between">
-                <Group gap={40}>
+              <Flex gap={24} align="center" justify="space-between" wrap="wrap">
+                <Group gap={28} wrap="wrap">
                   <Box>
                     <Text size="10px" c="#B8B4B0">
                       Started
@@ -820,7 +833,13 @@ export default function SubscriptionPlans() {
             </Box>
           )}
 
-          <Text size="22px" fw={700} c={accent} mt={28} mb={12}>
+          <Text
+            size={isMobile ? "18px" : "22px"}
+            fw={700}
+            c={accent}
+            mt={24}
+            mb={12}
+          >
             Available Plans
           </Text>
 
@@ -836,7 +855,14 @@ export default function SubscriptionPlans() {
             </Text>
           )}
 
-          <SimpleGrid cols={authorPlanCols} spacing={14}>
+          <SimpleGrid
+            cols={{
+              base: 1,
+              sm: Math.min(authorPlanCols, 2),
+              lg: authorPlanCols,
+            }}
+            spacing={14}
+          >
             {authorPlans.map((plan) => {
               const isCurrent = hasActive && mySub?.planId === plan.id;
 
@@ -850,14 +876,20 @@ export default function SubscriptionPlans() {
                     boxSizing: "border-box",
                     display: "flex",
                     flexDirection: "column",
+                    minWidth: 0,
                   }}
                 >
-                  <Flex justify="space-between" align="center" mb={8}>
-                    <Text size="18px" fw={700} c="#211E1E">
+                  <Flex justify="space-between" align="center" gap={8} mb={8}>
+                    <Text size="18px" fw={700} c="#211E1E" truncate>
                       {plan.name}
                     </Text>
 
-                    <Text size="18px" fw={600} c="#211E1E">
+                    <Text
+                      size="18px"
+                      fw={600}
+                      c="#211E1E"
+                      style={{ flexShrink: 0 }}
+                    >
                       ${plan.planCharges}
                       <Text span size="11px" fw={500}>
                         {suffix(plan.planType)}
@@ -921,12 +953,13 @@ export default function SubscriptionPlans() {
           <Box
             style={{
               backgroundColor: dark,
-              borderRadius: "20px",
+              borderRadius: isMobile ? "16px" : "20px",
               flex: 1,
               minHeight: 0,
-              padding: "20px",
+              padding: isMobile ? "12px" : "20px",
               boxSizing: "border-box",
-              overflow: "hidden",
+              overflowY: "auto",
+              overflowX: "hidden",
               display: "flex",
               flexDirection: "column",
             }}
@@ -946,8 +979,8 @@ export default function SubscriptionPlans() {
             <Box
               style={{
                 flexShrink: 0,
-                maxHeight: "340px",
-                overflowY: "auto",
+                maxHeight: isCompact ? "none" : "340px",
+                overflowY: isCompact ? "visible" : "auto",
                 scrollbarWidth: "none",
               }}
             >
@@ -957,7 +990,10 @@ export default function SubscriptionPlans() {
                 </Text>
               )}
 
-              <SimpleGrid cols={planCols} spacing={14}>
+              <SimpleGrid
+                cols={{ base: 1, sm: Math.min(planCols, 2), lg: planCols }}
+                spacing={14}
+              >
                 {plans.map((plan) => (
                   <Box
                     key={plan.id}
@@ -967,15 +1003,21 @@ export default function SubscriptionPlans() {
                       padding: "14px 16px",
                       boxSizing: "border-box",
                       overflow: "hidden",
+                      minWidth: 0,
                       opacity: plan.isActive ? 1 : 0.6,
                     }}
                   >
-                    <Flex justify="space-between" align="center" mb={8}>
-                      <Text size="18px" fw={700} c="#211E1E">
+                    <Flex justify="space-between" align="center" gap={8} mb={8}>
+                      <Text size="18px" fw={700} c="#211E1E" truncate>
                         {plan.name}
                       </Text>
 
-                      <Text size="18px" fw={600} c="#211E1E">
+                      <Text
+                        size="18px"
+                        fw={600}
+                        c="#211E1E"
+                        style={{ flexShrink: 0 }}
+                      >
                         ${plan.planCharges}
                         <Text span size="11px" fw={500}>
                           {suffix(plan.planType)}
@@ -983,8 +1025,8 @@ export default function SubscriptionPlans() {
                       </Text>
                     </Flex>
 
-                    <Flex justify="space-between" align="center" mb={8}>
-                      <Text size="10px" fw={700} c="#30251C">
+                    <Flex justify="space-between" align="center" gap={8} mb={8}>
+                      <Text size="10px" fw={700} c="#30251C" truncate>
                         {capitalize(plan.planType)}
                         {plan.isActive ? "" : " (Inactive)"}
                       </Text>
@@ -1034,23 +1076,27 @@ export default function SubscriptionPlans() {
             <Flex
               justify="space-between"
               align="center"
-              mt={28}
+              wrap="wrap"
+              gap={10}
+              mt={22}
               mb={12}
               style={{ flexShrink: 0 }}
             >
-              <Text size="22px" fw={700} c={accent}>
+              <Text size={isMobile ? "18px" : "22px"} fw={700} c={accent}>
                 All Subscribers
               </Text>
 
-              <Group gap={12}>
+              <Group gap={10} wrap="wrap" style={{ maxWidth: "100%" }}>
                 <TextInput
                   placeholder="Search"
                   value={search}
                   onChange={(e) => setSearch(e.currentTarget.value)}
                   leftSection={<MdSearch size={15} color="#D5D0C6" />}
+                  style={{ flex: isMobile ? "1 1 140px" : "none", minWidth: 0 }}
                   styles={{
                     input: {
-                      width: "180px",
+                      width: isMobile ? "100%" : "180px",
+                      minWidth: isMobile ? "110px" : "auto",
                       height: "32px",
                       minHeight: "32px",
                       backgroundColor: "#383838",
@@ -1075,10 +1121,15 @@ export default function SubscriptionPlans() {
                         display: "flex",
                         alignItems: "center",
                         gap: "6px",
+                        flexShrink: 0,
                       }}
                     >
                       <MdFilterList size={14} color="#E0E0E0" />
-                      <Text size="11px" c="#E0E0E0">
+                      <Text
+                        size="11px"
+                        c="#E0E0E0"
+                        style={{ whiteSpace: "nowrap" }}
+                      >
                         {statusFilter === "ALL" ? "Filter" : activeFilterLabel}
                       </Text>
                     </UnstyledButton>
@@ -1120,10 +1171,16 @@ export default function SubscriptionPlans() {
                     display: "flex",
                     alignItems: "center",
                     gap: "6px",
+                    flexShrink: 0,
                   }}
                 >
                   <MdAdd size={15} color={accent} />
-                  <Text size="11px" fw={600} c={accent}>
+                  <Text
+                    size="11px"
+                    fw={600}
+                    c={accent}
+                    style={{ whiteSpace: "nowrap" }}
+                  >
                     Add Plan
                   </Text>
                 </UnstyledButton>
@@ -1140,14 +1197,20 @@ export default function SubscriptionPlans() {
               style={{
                 flex: 1,
                 minHeight: 0,
+                minWidth: 0,
+                overflowX: "auto",
                 overflowY: "auto",
                 scrollbarWidth: "none",
               }}
             >
               <Table
                 verticalSpacing="sm"
-                horizontalSpacing="md"
-                style={{ borderCollapse: "collapse" }}
+                horizontalSpacing={isCompact ? "xs" : "md"}
+                style={{
+                  borderCollapse: "collapse",
+                  width: "100%",
+                  minWidth: isCompact ? 680 : "100%",
+                }}
               >
                 <Table.Thead>
                   <Table.Tr>
@@ -1172,7 +1235,13 @@ export default function SubscriptionPlans() {
                           onClick={() => openProfile(row.userId)}
                         >
                           <UserAvatar url={row.avatar} name={row.name} />
-                          <Text size="12px" c="#FFFFFF" fw={500}>
+                          <Text
+                            size="12px"
+                            c="#FFFFFF"
+                            fw={500}
+                            truncate
+                            style={{ maxWidth: 150 }}
+                          >
                             {row.name}
                           </Text>
                         </Group>
@@ -1186,6 +1255,7 @@ export default function SubscriptionPlans() {
                             padding: "4px 10px",
                             fontSize: "10px",
                             fontWeight: 500,
+                            whiteSpace: "nowrap",
                             ...badgeStyle(row.plan),
                           }}
                         >
@@ -1201,6 +1271,7 @@ export default function SubscriptionPlans() {
                             padding: "4px 10px",
                             fontSize: "10px",
                             fontWeight: 500,
+                            whiteSpace: "nowrap",
                             ...statusBadge(row.status),
                           }}
                         >
@@ -1250,6 +1321,7 @@ export default function SubscriptionPlans() {
                               root: {
                                 border: "1px solid rgba(255,232,182,0.5)",
                                 color: accent,
+                                flexShrink: 0,
                               },
                             }}
                           >
@@ -1282,18 +1354,22 @@ export default function SubscriptionPlans() {
         <Box
           style={{
             width: "100%",
+            flex: 1,
+            minHeight: 0,
             backgroundColor: dark,
-            borderRadius: "20px",
-            padding: "22px 24px 26px",
+            borderRadius: isMobile ? "16px" : "20px",
+            padding: isMobile ? "16px 14px 20px" : "22px 24px 26px",
             boxSizing: "border-box",
+            overflowY: "auto",
+            scrollbarWidth: "none",
           }}
         >
-          <Text size="20px" fw={700} c={accent} mb={16}>
+          <Text size={isMobile ? "18px" : "20px"} fw={700} c={accent} mb={16}>
             {isEditing ? "Edit Subscription Plan" : "Add Subscription Plan"}
           </Text>
 
-          <SimpleGrid cols={3} spacing={14} mb={14}>
-            <Box>
+          <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing={14} mb={14}>
+            <Box style={{ minWidth: 0 }}>
               <Text size="12px" c={accent} mb={6}>
                 Plan Name
               </Text>
@@ -1305,7 +1381,7 @@ export default function SubscriptionPlans() {
               />
             </Box>
 
-            <Box>
+            <Box style={{ minWidth: 0 }}>
               <Text size="12px" c={accent} mb={6}>
                 Billing Cycle
               </Text>
@@ -1318,7 +1394,7 @@ export default function SubscriptionPlans() {
               />
             </Box>
 
-            <Box>
+            <Box style={{ minWidth: 0 }}>
               <Text size="12px" c={accent} mb={6}>
                 Charges ($)
               </Text>
@@ -1366,9 +1442,9 @@ export default function SubscriptionPlans() {
             </Text>
           )}
 
-          <Group gap={16} mt={24}>
+          <Group gap={12} mt={24} wrap="wrap">
             <Button
-              w={170}
+              w={isMobile ? "100%" : 170}
               h={36}
               radius={6}
               color="#81401F"
@@ -1381,7 +1457,7 @@ export default function SubscriptionPlans() {
             </Button>
 
             <Button
-              w={150}
+              w={isMobile ? "100%" : 150}
               h={36}
               radius={6}
               color="#2B2B2B"
@@ -1421,7 +1497,7 @@ export default function SubscriptionPlans() {
               width: "400px",
               maxWidth: "100%",
               minHeight: "230px",
-              padding: "32px 28px",
+              padding: isMobile ? "24px 20px" : "32px 28px",
               boxSizing: "border-box",
               backgroundColor: "#FFEBBC",
               borderRadius: "16px",

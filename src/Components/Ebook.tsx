@@ -18,6 +18,7 @@ import {
   Loader,
   Menu,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 
 import { MdSearch, MdUpload } from "react-icons/md";
 import {
@@ -182,6 +183,8 @@ function toAuthorOptions(users: any[]): AuthorOption[] {
 
 export default function EbookManagement() {
   const navigate = useNavigate();
+  const isCompact = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
 
   const [role, setRole] = useState<string | null>(() => {
     const saved = localStorage.getItem("role");
@@ -517,15 +520,17 @@ export default function EbookManagement() {
 
   const thStyle = {
     color: accentCardBg,
-    fontSize: "14px",
+    fontSize: isCompact ? "12px" : "14px",
     fontWeight: 600,
     paddingTop: 10,
     paddingBottom: 10,
     borderBottom: "none",
+    whiteSpace: "nowrap" as const,
   };
 
   const tdStyle = {
     borderBottom: "1px solid rgba(255,255,255,0.12)",
+    whiteSpace: "nowrap" as const,
   };
 
   const inputStyles = {
@@ -551,18 +556,23 @@ export default function EbookManagement() {
           <Box
             style={{
               backgroundColor: innerContainerBg,
-              borderRadius: "20px",
+              borderRadius: isMobile ? "16px" : "20px",
               flex: 1,
               minHeight: 0,
-              padding: "20px",
+              padding: isMobile ? "12px" : "20px",
               boxSizing: "border-box",
-              overflow: "hidden",
+              overflowY: "auto",
+              overflowX: "hidden",
               display: "flex",
               flexDirection: "column",
-              gap: "16px",
+              gap: isMobile ? "12px" : "16px",
             }}
           >
-            <SimpleGrid cols={4} spacing="md" style={{ flexShrink: 0 }}>
+            <SimpleGrid
+              cols={{ base: 1, xs: 2, lg: 4 }}
+              spacing={isMobile ? "xs" : "md"}
+              style={{ flexShrink: 0 }}
+            >
               {statCards.map((card) => {
                 const CardIcon = card.icon;
 
@@ -572,21 +582,34 @@ export default function EbookManagement() {
                     style={{
                       backgroundColor: accentCardBg,
                       borderRadius: "14px",
-                      padding: "12px 14px",
+                      padding: isMobile ? "10px 12px" : "12px 14px",
+                      minWidth: 0,
                     }}
                   >
-                    <Group justify="space-between" align="flex-start">
-                      <Box>
-                        <Text size="12px" c={numberColor} fw={600}>
+                    <Group
+                      justify="space-between"
+                      align="flex-start"
+                      wrap="nowrap"
+                      gap={8}
+                    >
+                      <Box style={{ minWidth: 0 }}>
+                        <Text size="12px" c={numberColor} fw={600} truncate>
                           {card.title}
                         </Text>
 
-                        <Text size="22px" fw={800} c={numberColor} mt={2}>
+                        <Text
+                          size={isMobile ? "19px" : "22px"}
+                          fw={800}
+                          c={numberColor}
+                          mt={2}
+                        >
                           {card.value.toLocaleString()}
                         </Text>
                       </Box>
 
-                      <CardIcon size={18} color={numberColor} />
+                      <Box style={{ flexShrink: 0 }}>
+                        <CardIcon size={18} color={numberColor} />
+                      </Box>
                     </Group>
                   </Box>
                 );
@@ -596,13 +619,15 @@ export default function EbookManagement() {
             <Flex
               justify="space-between"
               align="center"
+              wrap="wrap"
+              gap={10}
               style={{ flexShrink: 0 }}
             >
-              <Text size="22px" fw={700} c={accentCardBg}>
+              <Text size={isMobile ? "18px" : "22px"} fw={700} c={accentCardBg}>
                 All Ebooks
               </Text>
 
-              <Group gap={12} wrap="nowrap">
+              <Group gap={10} wrap="wrap" style={{ maxWidth: "100%" }}>
                 <TextInput
                   placeholder="Search"
                   value={tableSearch}
@@ -610,9 +635,11 @@ export default function EbookManagement() {
                     setTableSearch(event.currentTarget.value)
                   }
                   leftSection={<MdSearch size={17} color="#D0D0D0" />}
+                  style={{ flex: isMobile ? "1 1 150px" : "none", minWidth: 0 }}
                   styles={{
                     input: {
-                      width: "210px",
+                      width: isMobile ? "100%" : "210px",
+                      minWidth: isMobile ? "120px" : "auto",
                       height: "36px",
                       backgroundColor: "#383838",
                       border: "none",
@@ -625,7 +652,10 @@ export default function EbookManagement() {
                 />
 
                 {isReader && (
-                  <UnstyledButton onClick={openUploadView}>
+                  <UnstyledButton
+                    onClick={openUploadView}
+                    style={{ flexShrink: 0 }}
+                  >
                     <Box
                       px={16}
                       style={{
@@ -638,7 +668,12 @@ export default function EbookManagement() {
                       }}
                     >
                       <MdUpload size={15} color={accentCardBg} />
-                      <Text size="12px" c={accentCardBg} fw={600}>
+                      <Text
+                        size="12px"
+                        c={accentCardBg}
+                        fw={600}
+                        style={{ whiteSpace: "nowrap" }}
+                      >
                         Upload
                       </Text>
                     </Box>
@@ -647,7 +682,7 @@ export default function EbookManagement() {
 
                 <Menu shadow="md" width={150} position="bottom-end">
                   <Menu.Target>
-                    <UnstyledButton>
+                    <UnstyledButton style={{ flexShrink: 0 }}>
                       <Box
                         px={16}
                         style={{
@@ -662,7 +697,12 @@ export default function EbookManagement() {
                       >
                         <FiFilter size={15} color="#E0E0E0" />
 
-                        <Text size="12px" c="#E0E0E0" fw={500}>
+                        <Text
+                          size="12px"
+                          c="#E0E0E0"
+                          fw={500}
+                          style={{ whiteSpace: "nowrap" }}
+                        >
                           {statusFilter === "ALL"
                             ? "Filter"
                             : activeFilterLabel}
@@ -707,7 +747,15 @@ export default function EbookManagement() {
               </Text>
             )}
 
-            <Box style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+            <Box
+              style={{
+                flex: 1,
+                minHeight: 0,
+                minWidth: 0,
+                overflowX: "auto",
+                overflowY: "auto",
+              }}
+            >
               {loading ? (
                 <Flex justify="center" py="xl">
                   <Loader color={accentCardBg} size="sm" />
@@ -719,32 +767,53 @@ export default function EbookManagement() {
               ) : (
                 <Table
                   verticalSpacing={8}
-                  horizontalSpacing={0}
+                  horizontalSpacing={isCompact ? "xs" : 6}
                   style={{
                     color: "#CCCCCC",
                     fontSize: "12px",
                     width: "100%",
-                    tableLayout: "fixed",
+                    minWidth: isCompact ? 620 : "100%",
+                    tableLayout: isCompact ? "auto" : "fixed",
                   }}
                 >
                   <Table.Thead>
                     <Table.Tr style={{ borderBottom: "none" }}>
-                      <Table.Th style={{ ...thStyle, width: "30%" }}>
+                      <Table.Th
+                        style={{
+                          ...thStyle,
+                          width: isCompact ? "auto" : "30%",
+                        }}
+                      >
                         Book Details
                       </Table.Th>
-                      <Table.Th style={{ ...thStyle, width: "24%" }}>
+                      <Table.Th
+                        style={{
+                          ...thStyle,
+                          width: isCompact ? "auto" : "24%",
+                        }}
+                      >
                         Uploaded By
                       </Table.Th>
-                      <Table.Th style={{ ...thStyle, width: "22%" }}>
+                      <Table.Th
+                        style={{
+                          ...thStyle,
+                          width: isCompact ? "auto" : "22%",
+                        }}
+                      >
                         Uploaded Date
                       </Table.Th>
-                      <Table.Th style={{ ...thStyle, width: "14%" }}>
+                      <Table.Th
+                        style={{
+                          ...thStyle,
+                          width: isCompact ? "auto" : "14%",
+                        }}
+                      >
                         Status
                       </Table.Th>
                       <Table.Th
                         style={{
                           ...thStyle,
-                          width: "10%",
+                          width: isCompact ? "auto" : "10%",
                           textAlign: "right",
                           paddingRight: 8,
                         }}
@@ -789,7 +858,15 @@ export default function EbookManagement() {
                                 />
                               </Box>
 
-                              <Text size="12px" c="#E0E0E0" fw={500}>
+                              <Text
+                                size="12px"
+                                c="#E0E0E0"
+                                fw={500}
+                                truncate
+                                style={{
+                                  maxWidth: isCompact ? 180 : "none",
+                                }}
+                              >
                                 {book.title}
                               </Text>
                             </Group>
@@ -800,7 +877,7 @@ export default function EbookManagement() {
                               <UserAvatar
                                 url={book.avatar}
                                 name={book.author}
-                                size={34}
+                                size={32}
                               />
 
                               <Text
@@ -850,6 +927,7 @@ export default function EbookManagement() {
                                   backgroundColor: "transparent",
                                   border: "1px solid rgba(255,232,182,0.75)",
                                   color: accentCardBg,
+                                  flexShrink: 0,
                                 }}
                               >
                                 <FiEye size={15} />
@@ -880,18 +958,24 @@ export default function EbookManagement() {
           style={{
             width: "100%",
             backgroundColor: innerContainerBg,
-            borderRadius: "20px",
-            padding: "22px 20px 26px 20px",
+            borderRadius: isMobile ? "16px" : "20px",
+            padding: isMobile ? "16px 14px 20px 14px" : "22px 20px 26px 20px",
             boxSizing: "border-box",
+            overflowY: "auto",
           }}
         >
-          <Text size="20px" fw={700} c={accentCardBg} mb={16}>
+          <Text
+            size={isMobile ? "18px" : "20px"}
+            fw={700}
+            c={accentCardBg}
+            mb={16}
+          >
             Upload Ebook
           </Text>
 
           <Stack gap={14}>
-            <SimpleGrid cols={2} spacing={16}>
-              <Box>
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={16}>
+              <Box style={{ minWidth: 0 }}>
                 <Text size="14px" c={accentCardBg} mb={8}>
                   Title
                 </Text>
@@ -903,7 +987,7 @@ export default function EbookManagement() {
                 />
               </Box>
 
-              <Box>
+              <Box style={{ minWidth: 0 }}>
                 <Text size="14px" c={accentCardBg} mb={8}>
                   Select Author
                 </Text>
@@ -945,8 +1029,8 @@ export default function EbookManagement() {
               </Box>
             </SimpleGrid>
 
-            <SimpleGrid cols={2} spacing={16}>
-              <Box>
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={16}>
+              <Box style={{ minWidth: 0 }}>
                 <Text size="14px" c={accentCardBg} mb={8}>
                   Cover URL
                 </Text>
@@ -958,7 +1042,7 @@ export default function EbookManagement() {
                 />
               </Box>
 
-              <Box>
+              <Box style={{ minWidth: 0 }}>
                 <Text size="14px" c={accentCardBg} mb={8}>
                   File URL
                 </Text>
@@ -1002,9 +1086,9 @@ export default function EbookManagement() {
             </Text>
           )}
 
-          <Group gap={16} mt={24} align="center">
+          <Group gap={12} mt={24} align="center" wrap="wrap">
             <Button
-              w={170}
+              w={isMobile ? "100%" : 170}
               h={36}
               radius={6}
               color={brown}
@@ -1018,7 +1102,7 @@ export default function EbookManagement() {
             </Button>
 
             <Button
-              w={170}
+              w={isMobile ? "100%" : 170}
               h={36}
               radius={6}
               color="#2B2B2B"

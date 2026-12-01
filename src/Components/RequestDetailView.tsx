@@ -10,6 +10,7 @@ import {
   Loader,
   Button,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { FaTrash } from "react-icons/fa";
 
 import ReaderLayout from "./ReaderLayout";
@@ -55,6 +56,8 @@ function statusLabel(raw: unknown): RequestStatus {
 export default function RequestDetailView() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const isCompact = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
 
   const [request, setRequest] = useState<any>(null);
   const [reader, setReader] = useState<any>(null);
@@ -242,12 +245,18 @@ export default function RequestDetailView() {
       <Box
         style={{
           backgroundColor: innerBg,
-          borderRadius: 20,
-          minHeight: 340,
-          padding: "40px 44px",
+          borderRadius: isMobile ? 16 : 20,
+          minHeight: isMobile ? 240 : 340,
+          padding: isMobile
+            ? "16px 14px"
+            : isCompact
+              ? "24px 24px"
+              : "40px 44px",
           boxSizing: "border-box",
-          overflow: "hidden",
-          flexShrink: 0,
+          overflowY: "auto",
+          overflowX: "hidden",
+          flex: 1,
+          minWidth: 0,
         }}
       >
         {loading ? (
@@ -260,11 +269,17 @@ export default function RequestDetailView() {
           </Text>
         ) : (
           <>
-            <Flex gap={48} align="flex-start" wrap="nowrap">
+            <Flex
+              gap={isMobile ? 18 : isCompact ? 24 : 48}
+              align="flex-start"
+              direction={isMobile ? "column" : "row"}
+              wrap={isMobile ? "wrap" : "nowrap"}
+            >
               <Box
                 style={{
-                  width: 240,
-                  height: 225,
+                  width: isMobile ? "100%" : isCompact ? 190 : 240,
+                  maxWidth: isMobile ? 280 : "none",
+                  height: isMobile ? 200 : isCompact ? 180 : 225,
                   flexShrink: 0,
                   border: "1.5px solid #FFE8B6",
                   borderRadius: 2,
@@ -287,13 +302,26 @@ export default function RequestDetailView() {
                 />
               </Box>
 
-              <Stack gap={18} style={{ flex: 1, minWidth: 0 }} pt={10}>
-                <Flex justify="space-between" align="center" gap={16}>
+              <Stack
+                gap={isMobile ? 12 : 16}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  width: isMobile ? "100%" : "auto",
+                }}
+                pt={isMobile ? 0 : 8}
+              >
+                <Flex
+                  justify="space-between"
+                  align="flex-start"
+                  gap={12}
+                  wrap="wrap"
+                >
                   <Text
-                    size="26px"
+                    size={isMobile ? "20px" : isCompact ? "22px" : "26px"}
                     fw={600}
                     c={accent}
-                    style={{ lineHeight: 1.2 }}
+                    style={{ lineHeight: 1.2, minWidth: 0, flex: 1 }}
                   >
                     {ebook?.title ?? "-"}
                   </Text>
@@ -325,47 +353,62 @@ export default function RequestDetailView() {
                   </UnstyledButton>
                 </Flex>
 
-                <Group gap={0} wrap="nowrap">
+                <Group gap={isMobile ? 8 : 0} wrap="wrap">
                   <Text
                     size="14px"
                     c="#C9C9C9"
-                    w={118}
+                    w={isMobile ? "auto" : 118}
                     style={{ flexShrink: 0 }}
                   >
                     Reader:
                   </Text>
 
-                  <Text size="19px" fw={600} c={accent}>
+                  <Text
+                    size={isMobile ? "16px" : "19px"}
+                    fw={600}
+                    c={accent}
+                    style={{ minWidth: 0 }}
+                  >
                     {fullName(reader) || "Unknown"}
                   </Text>
                 </Group>
 
-                <Group gap={0} wrap="nowrap">
+                <Group gap={isMobile ? 8 : 0} wrap="wrap">
                   <Text
                     size="14px"
                     c="#C9C9C9"
-                    w={118}
+                    w={isMobile ? "auto" : 118}
                     style={{ flexShrink: 0 }}
                   >
                     Author:
                   </Text>
 
-                  <Text size="16px" fw={700} c={accent}>
+                  <Text
+                    size={isMobile ? "14px" : "16px"}
+                    fw={700}
+                    c={accent}
+                    style={{ minWidth: 0 }}
+                  >
                     {fullName(author) || "Unknown"}
                   </Text>
                 </Group>
 
-                <Group gap={0} wrap="nowrap">
+                <Group gap={isMobile ? 8 : 0} wrap="wrap">
                   <Text
                     size="14px"
                     c="#C9C9C9"
-                    w={118}
+                    w={isMobile ? "auto" : 118}
                     style={{ flexShrink: 0 }}
                   >
                     Requested Date:
                   </Text>
 
-                  <Text size="14px" fw={500} c="#E8E0CC">
+                  <Text
+                    size="14px"
+                    fw={500}
+                    c="#E8E0CC"
+                    style={{ minWidth: 0 }}
+                  >
                     {formatDate(request.createdAt)}
                   </Text>
                 </Group>
@@ -388,10 +431,10 @@ export default function RequestDetailView() {
                 {/* ---------- Sirf author ko: Accept / Reject ---------- */}
                 {isRequestAuthor && (
                   <Box mt={6}>
-                    <Group gap={12} wrap="nowrap">
+                    <Group gap={12} wrap="wrap">
                       <Button
                         h={36}
-                        px={30}
+                        px={isMobile ? 20 : 30}
                         radius={6}
                         color="#81401F"
                         c="#FFE8B6"
@@ -406,7 +449,7 @@ export default function RequestDetailView() {
 
                       <Button
                         h={36}
-                        px={30}
+                        px={isMobile ? 20 : 30}
                         radius={6}
                         color="#8A1C1C"
                         c="#FFE8B6"
@@ -455,23 +498,41 @@ export default function RequestDetailView() {
               </Stack>
             </Flex>
 
-            <Box mt={44}>
-              <Text size="18px" fw={700} c={accent} mb={10}>
+            <Box mt={isMobile ? 24 : 44}>
+              <Text
+                size={isMobile ? "16px" : "18px"}
+                fw={700}
+                c={accent}
+                mb={10}
+              >
                 Reader Message:
               </Text>
 
-              <Text size="14px" c="#C9C9C9" style={{ lineHeight: 1.6 }}>
+              <Text
+                size="14px"
+                c="#C9C9C9"
+                style={{ lineHeight: 1.6, wordBreak: "break-word" }}
+              >
                 {request.readerMessage || "-"}
               </Text>
             </Box>
 
             {request.authorMessage && (
-              <Box mt={26}>
-                <Text size="18px" fw={700} c={accent} mb={10}>
+              <Box mt={isMobile ? 18 : 26}>
+                <Text
+                  size={isMobile ? "16px" : "18px"}
+                  fw={700}
+                  c={accent}
+                  mb={10}
+                >
                   Author Message:
                 </Text>
 
-                <Text size="14px" c="#C9C9C9" style={{ lineHeight: 1.6 }}>
+                <Text
+                  size="14px"
+                  c="#C9C9C9"
+                  style={{ lineHeight: 1.6, wordBreak: "break-word" }}
+                >
                   {request.authorMessage}
                 </Text>
               </Box>

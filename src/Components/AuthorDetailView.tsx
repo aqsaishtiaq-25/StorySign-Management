@@ -11,6 +11,7 @@ import {
   ActionIcon,
   UnstyledButton,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 
 import { MdSearch } from "react-icons/md";
 import { FiFilter, FiEye } from "react-icons/fi";
@@ -96,6 +97,8 @@ interface RequestRow {
 export default function AuthorDetailView() {
   const navigate = useNavigate();
   const location = useLocation();
+  const isCompact = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
 
   const innerContainerBg = "#211E1E";
   const accentCardBg = "#FFE8B6";
@@ -247,15 +250,17 @@ export default function AuthorDetailView() {
 
   const thStyle = {
     color: accentCardBg,
-    fontSize: "14px",
+    fontSize: isCompact ? "12px" : "14px",
     fontWeight: 700,
     paddingTop: 10,
     paddingBottom: 10,
     borderBottom: "none",
+    whiteSpace: "nowrap" as const,
   };
 
   const tdStyle = {
     borderBottom: "1px solid rgba(255,255,255,0.14)",
+    whiteSpace: "nowrap" as const,
   };
 
   return (
@@ -263,22 +268,38 @@ export default function AuthorDetailView() {
       <Box
         style={{
           backgroundColor: innerContainerBg,
-          borderRadius: "20px",
+          borderRadius: isMobile ? "16px" : "20px",
           flex: 1,
           minHeight: 0,
-          padding: "24px",
+          padding: isMobile ? "14px" : "24px",
           boxSizing: "border-box",
-          overflow: "hidden",
+          overflowY: "auto",
+          overflowX: "hidden",
           display: "flex",
           flexDirection: "column",
         }}
       >
-        <Flex align="center" gap={18} mb={24} style={{ flexShrink: 0 }}>
-          <UserAvatar url={author?.avatarUrl} name={fullName} size={76} />
+        <Flex
+          align="center"
+          wrap="wrap"
+          gap={isMobile ? 12 : 18}
+          mb={isMobile ? 18 : 24}
+          style={{ flexShrink: 0 }}
+        >
+          <UserAvatar
+            url={author?.avatarUrl}
+            name={fullName}
+            size={isMobile ? 58 : 76}
+          />
 
-          <Box>
-            <Group gap={10} align="center" mb={4}>
-              <Text size="22px" fw={500} c={accentCardBg}>
+          <Box style={{ minWidth: 0, flex: 1 }}>
+            <Group gap={10} align="center" wrap="wrap" mb={4}>
+              <Text
+                size={isMobile ? "18px" : "22px"}
+                fw={500}
+                c={accentCardBg}
+                truncate
+              >
                 {fullName}
               </Text>
 
@@ -293,6 +314,7 @@ export default function AuthorDetailView() {
                     fontSize: "10px",
                     fontWeight: 500,
                     lineHeight: 1.2,
+                    flexShrink: 0,
                   }}
                 >
                   Author
@@ -300,7 +322,7 @@ export default function AuthorDetailView() {
               )}
             </Group>
 
-            <Text size="13px" c="rgba(255,232,182,0.75)">
+            <Text size="13px" c="rgba(255,232,182,0.75)" truncate>
               {author?.email}
             </Text>
 
@@ -315,14 +337,16 @@ export default function AuthorDetailView() {
         <Flex
           justify="space-between"
           align="center"
+          wrap="wrap"
+          gap={10}
           mb={12}
           style={{ flexShrink: 0 }}
         >
-          <Text size="24px" fw={700} c={accentCardBg}>
+          <Text size={isMobile ? "18px" : "24px"} fw={700} c={accentCardBg}>
             Recent Requests
           </Text>
 
-          <Group gap={16}>
+          <Group gap={10} wrap="wrap" style={{ maxWidth: "100%" }}>
             <TextInput
               placeholder="Search"
               value={search}
@@ -331,9 +355,11 @@ export default function AuthorDetailView() {
                 setPage(1);
               }}
               leftSection={<MdSearch size={17} color="#D0D0D0" />}
+              style={{ flex: isMobile ? "1 1 150px" : "none", minWidth: 0 }}
               styles={{
                 input: {
-                  width: "220px",
+                  width: isMobile ? "100%" : "220px",
+                  minWidth: isMobile ? "120px" : "auto",
                   height: "38px",
                   backgroundColor: "#383838",
                   border: "none",
@@ -345,7 +371,7 @@ export default function AuthorDetailView() {
               }}
             />
 
-            <UnstyledButton>
+            <UnstyledButton style={{ flexShrink: 0 }}>
               <Box
                 px={16}
                 style={{
@@ -359,7 +385,7 @@ export default function AuthorDetailView() {
               >
                 <FiFilter size={15} color="#E0E0E0" />
 
-                <Text size="12px" c="#E0E0E0">
+                <Text size="12px" c="#E0E0E0" style={{ whiteSpace: "nowrap" }}>
                   Filter
                 </Text>
               </Box>
@@ -367,7 +393,15 @@ export default function AuthorDetailView() {
           </Group>
         </Flex>
 
-        <Box style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+        <Box
+          style={{
+            flex: 1,
+            minHeight: 0,
+            minWidth: 0,
+            overflowX: "auto",
+            overflowY: "auto",
+          }}
+        >
           {loading && (
             <Text size="13px" c="#B8B4B0">
               Loading requests...
@@ -389,28 +423,43 @@ export default function AuthorDetailView() {
           {rows.length > 0 && (
             <Table
               verticalSpacing={10}
-              horizontalSpacing={0}
+              horizontalSpacing={isCompact ? "xs" : 6}
               style={{
                 color: "#CCCCCC",
                 fontSize: "12px",
                 width: "100%",
-                tableLayout: "fixed",
+                minWidth: isCompact ? 620 : "100%",
+                tableLayout: isCompact ? "auto" : "fixed",
               }}
             >
               <Table.Thead>
                 <Table.Tr style={{ borderBottom: "none" }}>
-                  <Table.Th style={{ ...thStyle, width: "23%" }}>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "23%" }}
+                  >
                     Reader
                   </Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "27%" }}>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "27%" }}
+                  >
                     Ebook Detail
                   </Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "20%" }}>Date</Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "18%" }}>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "20%" }}
+                  >
+                    Date
+                  </Table.Th>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "18%" }}
+                  >
                     Status
                   </Table.Th>
                   <Table.Th
-                    style={{ ...thStyle, width: "12%", textAlign: "center" }}
+                    style={{
+                      ...thStyle,
+                      width: isCompact ? "auto" : "12%",
+                      textAlign: "center",
+                    }}
                   >
                     Action
                   </Table.Th>
@@ -426,7 +475,7 @@ export default function AuthorDetailView() {
                         <UserAvatar
                           url={row.readerAvatar}
                           name={row.readerName}
-                          size={34}
+                          size={32}
                         />
 
                         <Text
@@ -481,6 +530,7 @@ export default function AuthorDetailView() {
                             overflow: "hidden",
                             textOverflow: "ellipsis",
                             whiteSpace: "nowrap",
+                            maxWidth: isCompact ? 170 : "none",
                           }}
                         >
                           {row.title}
@@ -526,6 +576,7 @@ export default function AuthorDetailView() {
                           border: "1px solid rgba(255,232,182,0.75)",
                           color: accentCardBg,
                           margin: "0 auto",
+                          flexShrink: 0,
                         }}
                       >
                         <FiEye size={16} />

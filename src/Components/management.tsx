@@ -15,6 +15,7 @@ import {
   Loader,
   Menu,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 
 import { MdSearch } from "react-icons/md";
 
@@ -122,6 +123,8 @@ function UserAvatar({
 
 export default function ReaderManagement() {
   const navigate = useNavigate();
+  const isCompact = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
 
   const [readers, setReaders] = useState<ReaderRow[]>([]);
   const [stats, setStats] = useState<ReaderStats | null>(null);
@@ -353,15 +356,17 @@ export default function ReaderManagement() {
 
   const thStyle = {
     color: accentCardBg,
-    fontSize: "14px",
+    fontSize: isCompact ? "12px" : "14px",
     fontWeight: 600,
     paddingTop: 10,
     paddingBottom: 10,
     borderBottom: "1px solid rgba(255,255,255,0.12)",
+    whiteSpace: "nowrap" as const,
   };
 
   const tdStyle = {
     borderBottom: "1px solid rgba(255,255,255,0.12)",
+    whiteSpace: "nowrap" as const,
   };
 
   const actionBtnStyle = (enabled: boolean) => ({
@@ -370,6 +375,7 @@ export default function ReaderManagement() {
     color: accentCardBg,
     opacity: enabled ? 1 : 0.3,
     cursor: enabled ? "pointer" : "not-allowed",
+    flexShrink: 0,
   });
 
   return (
@@ -378,18 +384,23 @@ export default function ReaderManagement() {
         <Box
           style={{
             backgroundColor: innerContainerBg,
-            borderRadius: "20px",
+            borderRadius: isMobile ? "16px" : "20px",
             flex: 1,
             minHeight: 0,
-            padding: "20px",
+            padding: isMobile ? "12px" : "20px",
             boxSizing: "border-box",
-            overflow: "hidden",
+            overflowY: "auto",
+            overflowX: "hidden",
             display: "flex",
             flexDirection: "column",
-            gap: "20px",
+            gap: isMobile ? "14px" : "20px",
           }}
         >
-          <SimpleGrid cols={4} spacing="md" style={{ flexShrink: 0 }}>
+          <SimpleGrid
+            cols={{ base: 1, xs: 2, lg: 4 }}
+            spacing={isMobile ? "xs" : "md"}
+            style={{ flexShrink: 0 }}
+          >
             {statCards.map((card) => {
               const CardIcon = card.icon;
 
@@ -399,21 +410,34 @@ export default function ReaderManagement() {
                   style={{
                     backgroundColor: accentCardBg,
                     borderRadius: "14px",
-                    padding: "12px 14px",
+                    padding: isMobile ? "10px 12px" : "12px 14px",
+                    minWidth: 0,
                   }}
                 >
-                  <Group justify="space-between" align="flex-start">
-                    <Box>
-                      <Text size="12px" c={numberColor} fw={600}>
+                  <Group
+                    justify="space-between"
+                    align="flex-start"
+                    wrap="nowrap"
+                    gap={8}
+                  >
+                    <Box style={{ minWidth: 0 }}>
+                      <Text size="12px" c={numberColor} fw={600} truncate>
                         {card.title}
                       </Text>
 
-                      <Text size="22px" fw={800} c={numberColor} mt={2}>
+                      <Text
+                        size={isMobile ? "19px" : "22px"}
+                        fw={800}
+                        c={numberColor}
+                        mt={2}
+                      >
                         {card.value.toLocaleString()}
                       </Text>
                     </Box>
 
-                    <CardIcon size={18} color={numberColor} />
+                    <Box style={{ flexShrink: 0 }}>
+                      <CardIcon size={18} color={numberColor} />
+                    </Box>
                   </Group>
                 </Box>
               );
@@ -423,21 +447,25 @@ export default function ReaderManagement() {
           <Flex
             justify="space-between"
             align="center"
+            wrap="wrap"
+            gap={10}
             style={{ flexShrink: 0 }}
           >
-            <Text size="22px" fw={700} c={accentCardBg}>
+            <Text size={isMobile ? "18px" : "22px"} fw={700} c={accentCardBg}>
               All Readers
             </Text>
 
-            <Group gap={16}>
+            <Group gap={10} wrap="wrap" style={{ maxWidth: "100%" }}>
               <TextInput
                 placeholder="Search"
                 value={search}
                 onChange={(e) => setSearch(e.currentTarget.value)}
                 leftSection={<MdSearch size={17} color="#D0D0D0" />}
+                style={{ flex: isMobile ? "1 1 150px" : "none", minWidth: 0 }}
                 styles={{
                   input: {
-                    width: "220px",
+                    width: isMobile ? "100%" : "220px",
+                    minWidth: isMobile ? "120px" : "auto",
                     height: "36px",
                     backgroundColor: "#383838",
                     border: "none",
@@ -451,7 +479,7 @@ export default function ReaderManagement() {
 
               <Menu shadow="md" width={155} position="bottom-end">
                 <Menu.Target>
-                  <UnstyledButton>
+                  <UnstyledButton style={{ flexShrink: 0 }}>
                     <Box
                       px={16}
                       style={{
@@ -473,6 +501,7 @@ export default function ReaderManagement() {
                         size="12px"
                         fw={isFilterActive ? 600 : 400}
                         c={isFilterActive ? "#FFFFFF" : "#E0E0E0"}
+                        style={{ whiteSpace: "nowrap" }}
                       >
                         {filterLabel}
                       </Text>
@@ -517,7 +546,15 @@ export default function ReaderManagement() {
             </Group>
           </Flex>
 
-          <Box style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+          <Box
+            style={{
+              flex: 1,
+              minHeight: 0,
+              minWidth: 0,
+              overflowX: "auto",
+              overflowY: "auto",
+            }}
+          >
             {loading ? (
               <Flex justify="center" py="xl">
                 <Loader color={accentCardBg} size="sm" />
@@ -529,36 +566,51 @@ export default function ReaderManagement() {
             ) : (
               <Table
                 verticalSpacing={8}
-                horizontalSpacing={0}
+                horizontalSpacing={isCompact ? "xs" : 6}
                 style={{
                   color: "#CCCCCC",
                   fontSize: "12px",
                   width: "100%",
-                  tableLayout: "fixed",
+                  minWidth: isCompact ? 680 : "100%",
+                  tableLayout: isCompact ? "auto" : "fixed",
                 }}
               >
                 <Table.Thead>
                   <Table.Tr style={{ borderBottom: "none" }}>
-                    <Table.Th style={{ ...thStyle, width: "11%" }}>ID</Table.Th>
-                    <Table.Th style={{ ...thStyle, width: "20%" }}>
+                    <Table.Th
+                      style={{ ...thStyle, width: isCompact ? "auto" : "11%" }}
+                    >
+                      ID
+                    </Table.Th>
+                    <Table.Th
+                      style={{ ...thStyle, width: isCompact ? "auto" : "20%" }}
+                    >
                       Profile
                     </Table.Th>
-                    <Table.Th style={{ ...thStyle, width: "19%" }}>
+                    <Table.Th
+                      style={{ ...thStyle, width: isCompact ? "auto" : "19%" }}
+                    >
                       Email
                     </Table.Th>
-                    <Table.Th style={{ ...thStyle, width: "17%" }}>
+                    <Table.Th
+                      style={{ ...thStyle, width: isCompact ? "auto" : "17%" }}
+                    >
                       Book
                     </Table.Th>
-                    <Table.Th style={{ ...thStyle, width: "13%" }}>
+                    <Table.Th
+                      style={{ ...thStyle, width: isCompact ? "auto" : "13%" }}
+                    >
                       Status
                     </Table.Th>
-                    <Table.Th style={{ ...thStyle, width: "10%" }}>
+                    <Table.Th
+                      style={{ ...thStyle, width: isCompact ? "auto" : "10%" }}
+                    >
                       Spent
                     </Table.Th>
                     <Table.Th
                       style={{
                         ...thStyle,
-                        width: "17%",
+                        width: isCompact ? "auto" : "15%",
                         textAlign: "right",
                         paddingRight: 8,
                       }}
@@ -593,13 +645,17 @@ export default function ReaderManagement() {
                             <UserAvatar
                               url={reader.avatar}
                               name={reader.name}
-                              size={32}
+                              size={30}
                             />
 
                             <Text
                               size="11px"
                               c="#FFFFFF"
-                              style={{ lineHeight: 1.25, maxWidth: 90 }}
+                              truncate
+                              style={{
+                                lineHeight: 1.25,
+                                maxWidth: isCompact ? 130 : 95,
+                              }}
                             >
                               {reader.name}
                             </Text>
@@ -613,7 +669,7 @@ export default function ReaderManagement() {
                             ...tdStyle,
                             overflow: "hidden",
                             textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
+                            maxWidth: isCompact ? 170 : "none",
                           }}
                         >
                           {reader.email}
@@ -627,7 +683,7 @@ export default function ReaderManagement() {
                             ...tdStyle,
                             overflow: "hidden",
                             textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
+                            maxWidth: isCompact ? 150 : "none",
                           }}
                         >
                           {reader.book}
@@ -655,44 +711,44 @@ export default function ReaderManagement() {
                         </Table.Td>
 
                         <Table.Td py={12} style={tdStyle}>
-                          <Group gap={8} justify="flex-end" wrap="nowrap">
+                          <Group gap={6} justify="flex-end" wrap="nowrap">
                             {/* ACTIVATE */}
                             <ActionIcon
                               variant="transparent"
-                              size={32}
+                              size={30}
                               radius="xl"
                               title="Activate"
                               disabled={!canActivate}
                               onClick={() => openModal(reader, "activate")}
                               style={actionBtnStyle(canActivate)}
                             >
-                              <FiUserCheck size={15} />
+                              <FiUserCheck size={14} />
                             </ActionIcon>
 
                             {/* DEACTIVATE */}
                             <ActionIcon
                               variant="transparent"
-                              size={32}
+                              size={30}
                               radius="xl"
                               title="Deactivate"
                               disabled={!canDeactivate}
                               onClick={() => openModal(reader, "deactivate")}
                               style={actionBtnStyle(canDeactivate)}
                             >
-                              <FiUserMinus size={15} />
+                              <FiUserMinus size={14} />
                             </ActionIcon>
 
                             {/* SUSPEND */}
                             <ActionIcon
                               variant="transparent"
-                              size={32}
+                              size={30}
                               radius="xl"
                               title="Suspend"
                               disabled={!canSuspend}
                               onClick={() => openModal(reader, "suspend")}
                               style={actionBtnStyle(canSuspend)}
                             >
-                              <FiUserX size={15} />
+                              <FiUserX size={14} />
                             </ActionIcon>
                           </Group>
                         </Table.Td>

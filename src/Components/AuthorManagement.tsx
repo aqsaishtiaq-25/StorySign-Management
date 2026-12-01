@@ -13,6 +13,7 @@ import {
   ActionIcon,
   Menu,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 
 import { MdSearch } from "react-icons/md";
 
@@ -86,6 +87,8 @@ function UserAvatar({
 
 export default function AuthorManagement() {
   const navigate = useNavigate();
+  const isCompact = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
 
   const innerContainerBg = "#211E1E";
   const accentCardBg = "#FFE8B6";
@@ -333,21 +336,24 @@ export default function AuthorManagement() {
 
   const thStyle = {
     color: accentCardBg,
-    fontSize: "14px",
+    fontSize: isCompact ? "12px" : "14px",
     fontWeight: 600,
     paddingTop: 10,
     paddingBottom: 10,
     borderBottom: "none",
+    whiteSpace: "nowrap" as const,
   };
 
   const tdStyle = {
     borderBottom: "1px solid rgba(255,255,255,0.12)",
+    whiteSpace: "nowrap" as const,
   };
 
   const actionBtnStyle = {
     backgroundColor: "transparent",
     border: "1px solid rgba(255,232,182,0.75)",
     color: accentCardBg,
+    flexShrink: 0,
   };
 
   return (
@@ -355,18 +361,23 @@ export default function AuthorManagement() {
       <Box
         style={{
           backgroundColor: innerContainerBg,
-          borderRadius: "20px",
+          borderRadius: isMobile ? "16px" : "20px",
           flex: 1,
           minHeight: 0,
-          padding: "20px",
+          padding: isMobile ? "12px" : "20px",
           boxSizing: "border-box",
-          overflow: "hidden",
+          overflowY: "auto",
+          overflowX: "hidden",
           display: "flex",
           flexDirection: "column",
-          gap: "20px",
+          gap: isMobile ? "14px" : "20px",
         }}
       >
-        <SimpleGrid cols={4} spacing="md" style={{ flexShrink: 0 }}>
+        <SimpleGrid
+          cols={{ base: 1, xs: 2, lg: 4 }}
+          spacing={isMobile ? "xs" : "md"}
+          style={{ flexShrink: 0 }}
+        >
           {statCards.map((card) => {
             const CardIcon = card.icon;
 
@@ -376,41 +387,62 @@ export default function AuthorManagement() {
                 style={{
                   backgroundColor: accentCardBg,
                   borderRadius: "14px",
-                  padding: "12px 14px",
+                  padding: isMobile ? "10px 12px" : "12px 14px",
+                  minWidth: 0,
                 }}
               >
-                <Group justify="space-between" align="flex-start">
-                  <Box>
-                    <Text size="12px" c={numberColor} fw={600}>
+                <Group
+                  justify="space-between"
+                  align="flex-start"
+                  wrap="nowrap"
+                  gap={8}
+                >
+                  <Box style={{ minWidth: 0 }}>
+                    <Text size="12px" c={numberColor} fw={600} truncate>
                       {card.title}
                     </Text>
 
-                    <Text size="22px" fw={800} c={numberColor} mt={2}>
+                    <Text
+                      size={isMobile ? "19px" : "22px"}
+                      fw={800}
+                      c={numberColor}
+                      mt={2}
+                    >
                       {card.value}
                     </Text>
                   </Box>
 
-                  <CardIcon size={18} color={numberColor} />
+                  <Box style={{ flexShrink: 0 }}>
+                    <CardIcon size={18} color={numberColor} />
+                  </Box>
                 </Group>
               </Box>
             );
           })}
         </SimpleGrid>
 
-        <Flex justify="space-between" align="center" style={{ flexShrink: 0 }}>
-          <Text size="22px" fw={700} c={accentCardBg}>
+        <Flex
+          justify="space-between"
+          align="center"
+          wrap="wrap"
+          gap={10}
+          style={{ flexShrink: 0 }}
+        >
+          <Text size={isMobile ? "18px" : "22px"} fw={700} c={accentCardBg}>
             All Authors
           </Text>
 
-          <Group gap={16}>
+          <Group gap={10} wrap="wrap" style={{ maxWidth: "100%" }}>
             <TextInput
               placeholder="Search"
               value={search}
               onChange={(e) => setSearch(e.currentTarget.value)}
               leftSection={<MdSearch size={17} color="#D0D0D0" />}
+              style={{ flex: isMobile ? "1 1 150px" : "none", minWidth: 0 }}
               styles={{
                 input: {
-                  width: "220px",
+                  width: isMobile ? "100%" : "220px",
+                  minWidth: isMobile ? "120px" : "auto",
                   height: "36px",
                   backgroundColor: "#383838",
                   border: "none",
@@ -424,7 +456,7 @@ export default function AuthorManagement() {
 
             <Menu shadow="md" width={160} position="bottom-end">
               <Menu.Target>
-                <UnstyledButton>
+                <UnstyledButton style={{ flexShrink: 0 }}>
                   <Box
                     px={16}
                     style={{
@@ -439,7 +471,12 @@ export default function AuthorManagement() {
                   >
                     <FiFilter size={15} color="#E0E0E0" />
 
-                    <Text size="12px" c="#E0E0E0" fw={500}>
+                    <Text
+                      size="12px"
+                      c="#E0E0E0"
+                      fw={500}
+                      style={{ whiteSpace: "nowrap" }}
+                    >
                       {filterLabel}
                     </Text>
                   </Box>
@@ -481,7 +518,15 @@ export default function AuthorManagement() {
           </Group>
         </Flex>
 
-        <Box style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+        <Box
+          style={{
+            flex: 1,
+            minHeight: 0,
+            minWidth: 0,
+            overflowX: "auto",
+            overflowY: "auto",
+          }}
+        >
           {loading && (
             <Text c="#E0E0E0" size="14px">
               Loading authors...
@@ -515,34 +560,51 @@ export default function AuthorManagement() {
           {!loading && !errorMsg && authors.length > 0 && (
             <Table
               verticalSpacing={8}
-              horizontalSpacing={0}
+              horizontalSpacing={isCompact ? "xs" : 6}
               style={{
                 color: "#CCCCCC",
                 fontSize: "12px",
                 width: "100%",
-                tableLayout: "fixed",
+                minWidth: isCompact ? 720 : "100%",
+                tableLayout: isCompact ? "auto" : "fixed",
               }}
             >
               <Table.Thead>
                 <Table.Tr style={{ borderBottom: "none" }}>
-                  <Table.Th style={{ ...thStyle, width: "10%" }}>ID</Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "22%" }}>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "10%" }}
+                  >
+                    ID
+                  </Table.Th>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "21%" }}
+                  >
                     Profile
                   </Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "10%" }}>Plan</Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "14%" }}>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "15%" }}
+                  >
+                    Plan
+                  </Table.Th>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "13%" }}
+                  >
                     Signed Book
                   </Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "17%" }}>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "15%" }}
+                  >
                     Pending Request
                   </Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "12%" }}>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "11%" }}
+                  >
                     Status
                   </Table.Th>
                   <Table.Th
                     style={{
                       ...thStyle,
-                      width: "15%",
+                      width: isCompact ? "auto" : "15%",
                       textAlign: "right",
                       paddingRight: 8,
                     }}
@@ -569,15 +631,19 @@ export default function AuthorManagement() {
                         <UserAvatar
                           url={author.avatar}
                           name={author.name}
-                          size={32}
+                          size={30}
                         />
 
-                        <Box>
+                        <Box style={{ minWidth: 0 }}>
                           <Text
                             size="12px"
                             c="#FFFFFF"
                             fw={500}
-                            style={{ lineHeight: 1.25 }}
+                            truncate
+                            style={{
+                              lineHeight: 1.25,
+                              maxWidth: isCompact ? 140 : 120,
+                            }}
                           >
                             {author.name}
                           </Text>
@@ -585,7 +651,11 @@ export default function AuthorManagement() {
                           <Text
                             size="10px"
                             c="#C9C9C9"
-                            style={{ lineHeight: 1.25 }}
+                            truncate
+                            style={{
+                              lineHeight: 1.25,
+                              maxWidth: isCompact ? 150 : 130,
+                            }}
                           >
                             {author.email}
                           </Text>
@@ -596,10 +666,14 @@ export default function AuthorManagement() {
                     <Table.Td
                       c={author.plan === "No Plan" ? "#9A9690" : "#FFFFFF"}
                       fw={author.plan === "No Plan" ? 400 : 500}
+                      title={author.plan}
                       py={12}
                       style={{
                         ...tdStyle,
-                        fontSize: author.plan === "No Plan" ? "12px" : "14px",
+                        fontSize: author.plan === "No Plan" ? "12px" : "13px",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        maxWidth: isCompact ? 140 : "none",
                       }}
                     >
                       {author.plan}
@@ -631,33 +705,33 @@ export default function AuthorManagement() {
                     </Table.Td>
 
                     <Table.Td py={12} style={tdStyle}>
-                      <Group gap={8} justify="flex-end" wrap="nowrap">
+                      <Group gap={6} justify="flex-end" wrap="nowrap">
                         <ActionIcon
                           variant="transparent"
-                          size={32}
+                          size={30}
                           radius="xl"
                           style={actionBtnStyle}
                           onClick={() => openDetail(author.id)}
                         >
-                          <FiUser size={15} />
+                          <FiUser size={14} />
                         </ActionIcon>
 
                         <ActionIcon
                           variant="transparent"
-                          size={32}
+                          size={30}
                           radius="xl"
                           style={actionBtnStyle}
                         >
-                          <FiUserCheck size={15} />
+                          <FiUserCheck size={14} />
                         </ActionIcon>
 
                         <ActionIcon
                           variant="transparent"
-                          size={32}
+                          size={30}
                           radius="xl"
                           style={actionBtnStyle}
                         >
-                          <FiUserX size={15} />
+                          <FiUserX size={14} />
                         </ActionIcon>
                       </Group>
                     </Table.Td>

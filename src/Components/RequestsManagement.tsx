@@ -14,6 +14,7 @@ import {
   Loader,
   Menu,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 
 import { MdSearch } from "react-icons/md";
 
@@ -146,6 +147,8 @@ function toRow(r: any, avatarById: Map<string, string>): RequestRow {
 
 export default function RequestsManagement() {
   const navigate = useNavigate();
+  const isCompact = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
 
   const [rows, setRows] = useState<RequestRow[]>([]);
   const [stats, setStats] = useState<AutographStats | null>(null);
@@ -303,15 +306,17 @@ export default function RequestsManagement() {
 
   const thStyle = {
     color: accentCardBg,
-    fontSize: "14px",
+    fontSize: isCompact ? "12px" : "14px",
     fontWeight: 600,
     paddingTop: 10,
     paddingBottom: 10,
     borderBottom: "none",
+    whiteSpace: "nowrap" as const,
   };
 
   const tdStyle = {
     borderBottom: "1px solid rgba(255,255,255,0.12)",
+    whiteSpace: "nowrap" as const,
   };
 
   const renderPerson = (name: string, avatar: string) => {
@@ -319,7 +324,7 @@ export default function RequestsManagement() {
 
     return (
       <Group gap={8} wrap="nowrap">
-        <UserAvatar url={avatar} name={name} size={34} />
+        <UserAvatar url={avatar} name={name} size={32} />
 
         <Text size="11px" c="#FFFFFF" style={{ lineHeight: 1.25 }}>
           {first}
@@ -335,18 +340,23 @@ export default function RequestsManagement() {
       <Box
         style={{
           backgroundColor: innerContainerBg,
-          borderRadius: "20px",
+          borderRadius: isMobile ? "16px" : "20px",
           flex: 1,
           minHeight: 0,
-          padding: "20px",
+          padding: isMobile ? "12px" : "20px",
           boxSizing: "border-box",
-          overflow: "hidden",
+          overflowY: "auto",
+          overflowX: "hidden",
           display: "flex",
           flexDirection: "column",
-          gap: "16px",
+          gap: isMobile ? "12px" : "16px",
         }}
       >
-        <SimpleGrid cols={4} spacing="md" style={{ flexShrink: 0 }}>
+        <SimpleGrid
+          cols={{ base: 1, xs: 2, lg: 4 }}
+          spacing={isMobile ? "xs" : "md"}
+          style={{ flexShrink: 0 }}
+        >
           {statCards.map((card) => {
             const CardIcon = card.icon;
 
@@ -356,41 +366,62 @@ export default function RequestsManagement() {
                 style={{
                   backgroundColor: accentCardBg,
                   borderRadius: "14px",
-                  padding: "12px 14px",
+                  padding: isMobile ? "10px 12px" : "12px 14px",
+                  minWidth: 0,
                 }}
               >
-                <Group justify="space-between" align="flex-start">
-                  <Box>
-                    <Text size="12px" c={numberColor} fw={600}>
+                <Group
+                  justify="space-between"
+                  align="flex-start"
+                  wrap="nowrap"
+                  gap={8}
+                >
+                  <Box style={{ minWidth: 0 }}>
+                    <Text size="12px" c={numberColor} fw={600} truncate>
                       {card.title}
                     </Text>
 
-                    <Text size="22px" fw={800} c={numberColor} mt={2}>
+                    <Text
+                      size={isMobile ? "19px" : "22px"}
+                      fw={800}
+                      c={numberColor}
+                      mt={2}
+                    >
                       {card.value.toLocaleString()}
                     </Text>
                   </Box>
 
-                  <CardIcon size={18} color={numberColor} />
+                  <Box style={{ flexShrink: 0 }}>
+                    <CardIcon size={18} color={numberColor} />
+                  </Box>
                 </Group>
               </Box>
             );
           })}
         </SimpleGrid>
 
-        <Flex justify="space-between" align="center" style={{ flexShrink: 0 }}>
-          <Text size="22px" fw={700} c={accentCardBg}>
+        <Flex
+          justify="space-between"
+          align="center"
+          wrap="wrap"
+          gap={10}
+          style={{ flexShrink: 0 }}
+        >
+          <Text size={isMobile ? "18px" : "22px"} fw={700} c={accentCardBg}>
             All Requests
           </Text>
 
-          <Group gap={16}>
+          <Group gap={10} wrap="wrap" style={{ maxWidth: "100%" }}>
             <TextInput
               placeholder="Search"
               value={tableSearch}
               onChange={(event) => setTableSearch(event.currentTarget.value)}
               leftSection={<MdSearch size={17} color="#D0D0D0" />}
+              style={{ flex: isMobile ? "1 1 150px" : "none", minWidth: 0 }}
               styles={{
                 input: {
-                  width: "220px",
+                  width: isMobile ? "100%" : "220px",
+                  minWidth: isMobile ? "120px" : "auto",
                   height: "36px",
                   backgroundColor: "#383838",
                   border: "none",
@@ -404,7 +435,7 @@ export default function RequestsManagement() {
 
             <Menu shadow="md" width={160} position="bottom-end">
               <Menu.Target>
-                <UnstyledButton>
+                <UnstyledButton style={{ flexShrink: 0 }}>
                   <Box
                     px={16}
                     style={{
@@ -419,7 +450,12 @@ export default function RequestsManagement() {
                   >
                     <FiFilter size={15} color="#E0E0E0" />
 
-                    <Text size="12px" c="#E0E0E0" fw={500}>
+                    <Text
+                      size="12px"
+                      c="#E0E0E0"
+                      fw={500}
+                      style={{ whiteSpace: "nowrap" }}
+                    >
                       {statusFilter === "ALL" ? "Filter" : activeFilterLabel}
                     </Text>
                   </Box>
@@ -454,7 +490,15 @@ export default function RequestsManagement() {
           </Group>
         </Flex>
 
-        <Box style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+        <Box
+          style={{
+            flex: 1,
+            minHeight: 0,
+            minWidth: 0,
+            overflowX: "auto",
+            overflowY: "auto",
+          }}
+        >
           {loading ? (
             <Flex justify="center" py="xl">
               <Loader color={accentCardBg} size="sm" />
@@ -466,32 +510,51 @@ export default function RequestsManagement() {
           ) : (
             <Table
               verticalSpacing={8}
-              horizontalSpacing={0}
+              horizontalSpacing={isCompact ? "xs" : 6}
               style={{
                 color: "#CCCCCC",
                 fontSize: "12px",
                 width: "100%",
-                tableLayout: "fixed",
+                minWidth: isCompact ? 680 : "100%",
+                tableLayout: isCompact ? "auto" : "fixed",
               }}
             >
               <Table.Thead>
                 <Table.Tr style={{ borderBottom: "none" }}>
-                  <Table.Th style={{ ...thStyle, width: "11%" }}>ID</Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "18%" }}>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "11%" }}
+                  >
+                    ID
+                  </Table.Th>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "18%" }}
+                  >
                     Reader
                   </Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "18%" }}>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "18%" }}
+                  >
                     Author
                   </Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "16%" }}>Book</Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "15%" }}>Date</Table.Th>
-                  <Table.Th style={{ ...thStyle, width: "12%" }}>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "16%" }}
+                  >
+                    Book
+                  </Table.Th>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "15%" }}
+                  >
+                    Date
+                  </Table.Th>
+                  <Table.Th
+                    style={{ ...thStyle, width: isCompact ? "auto" : "12%" }}
+                  >
                     Status
                   </Table.Th>
                   <Table.Th
                     style={{
                       ...thStyle,
-                      width: "10%",
+                      width: isCompact ? "auto" : "10%",
                       textAlign: "right",
                       paddingRight: 8,
                     }}
@@ -516,7 +579,17 @@ export default function RequestsManagement() {
                       {renderPerson(request.authorName, request.authorAvatar)}
                     </Table.Td>
 
-                    <Table.Td c="#FFFFFF" fw={500} py={10} style={tdStyle}>
+                    <Table.Td
+                      c="#FFFFFF"
+                      fw={500}
+                      py={10}
+                      style={{
+                        ...tdStyle,
+                        maxWidth: isCompact ? 160 : "none",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
                       {request.book}
                     </Table.Td>
 
@@ -555,6 +628,7 @@ export default function RequestsManagement() {
                             backgroundColor: "transparent",
                             border: "1px solid rgba(255,232,182,0.75)",
                             color: accentCardBg,
+                            flexShrink: 0,
                           }}
                         >
                           <FiEye size={15} />
