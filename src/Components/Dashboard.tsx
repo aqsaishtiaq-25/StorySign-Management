@@ -12,6 +12,7 @@ import {
   ActionIcon,
   Select,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 
 import {
   FaUser,
@@ -236,7 +237,7 @@ function ChartBox({ options }: { options: Highcharts.Options }) {
   return (
     <div
       ref={wrapRef}
-      style={{ position: "relative", flex: 1, minHeight: 120 }}
+      style={{ position: "relative", flex: 1, minHeight: 150 }}
     >
       <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
         {height > 0 && (
@@ -485,6 +486,8 @@ function statusStyle(status: RequestRow["status"]) {
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const isStacked = useMediaQuery("(max-width: 960px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
 
   const innerContainerBg = "#211E1E";
   const chartBoxBg = "#262323";
@@ -702,7 +705,7 @@ export default function Dashboard() {
   ];
 
   const emptyMsg = (text: string) => (
-    <Flex align="center" justify="center" style={{ flex: 1, minHeight: 120 }}>
+    <Flex align="center" justify="center" style={{ flex: 1, minHeight: 150 }}>
       <Text size="12px" c="#B8B4B0" ta="center">
         {text}
       </Text>
@@ -723,21 +726,27 @@ export default function Dashboard() {
   return (
     <ReaderLayout title="My Dashboard" activePage="dashboard">
       <Flex
-        gap="xl"
+        direction={isStacked ? "column" : "row"}
+        gap={isStacked ? "md" : "xl"}
         align="stretch"
-        style={{ flex: 1, minHeight: 0, overflow: "hidden" }}
+        style={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: isStacked ? "auto" : "hidden",
+          overflowX: "hidden",
+        }}
       >
         <Box
           style={{
-            flex: 1,
+            flex: isStacked ? "none" : 1,
             minWidth: 0,
-            minHeight: 0,
+            minHeight: isStacked ? "auto" : 0,
             backgroundColor: innerContainerBg,
-            borderRadius: 24,
-            padding: 20,
+            borderRadius: isMobile ? 16 : 24,
+            padding: isMobile ? 12 : 20,
             display: "flex",
             flexDirection: "column",
-            overflow: "hidden",
+            overflow: isStacked ? "visible" : "hidden",
             boxSizing: "border-box",
           }}
         >
@@ -747,22 +756,32 @@ export default function Dashboard() {
             </Text>
           )}
 
-          <SimpleGrid cols={4} spacing="md" mb="md" style={{ flexShrink: 0 }}>
+          <SimpleGrid
+            cols={{ base: 1, xs: 2, sm: 2, md: 4 }}
+            spacing={isMobile ? "xs" : "md"}
+            mb="md"
+            style={{ flexShrink: 0 }}
+          >
             {statCards.map((card) => (
               <Box
                 key={card.title}
-                p="sm"
+                p={isMobile ? 10 : "sm"}
                 style={{
                   backgroundColor: accentCardBg,
                   borderRadius: 14,
+                  minWidth: 0,
                 }}
               >
-                <Flex justify="space-between" align="flex-start">
-                  <Box>
-                    <Text size="12px" fw={600} c={numberColor}>
+                <Flex justify="space-between" align="flex-start" gap={6}>
+                  <Box style={{ minWidth: 0 }}>
+                    <Text size="12px" fw={600} c={numberColor} truncate>
                       {card.title}
                     </Text>
-                    <Text size="24px" fw={700} c={numberColor}>
+                    <Text
+                      size={isMobile ? "19px" : "24px"}
+                      fw={700}
+                      c={numberColor}
+                    >
                       {loading ? "..." : card.value}
                     </Text>
                   </Box>
@@ -772,6 +791,7 @@ export default function Dashboard() {
                       style={{
                         width: 24,
                         height: 24,
+                        flexShrink: 0,
                         borderRadius: "50%",
                         border: `1.5px solid ${numberColor}`,
                         display: "flex",
@@ -782,7 +802,7 @@ export default function Dashboard() {
                       {card.icon}
                     </Box>
                   ) : (
-                    card.icon
+                    <Box style={{ flexShrink: 0 }}>{card.icon}</Box>
                   )}
                 </Flex>
 
@@ -804,41 +824,43 @@ export default function Dashboard() {
           </SimpleGrid>
 
           <Box
-            p="md"
+            p={isMobile ? 12 : "md"}
             mb="md"
             style={{
               backgroundColor: chartBoxBg,
               borderRadius: 18,
-              flex: 1,
-              minHeight: 0,
+              flex: isStacked ? "none" : 1,
+              minHeight: isStacked ? "auto" : 0,
               display: "flex",
               flexDirection: "column",
             }}
           >
             <SimpleGrid
-              cols={2}
-              spacing="xl"
+              cols={{ base: 1, md: 2 }}
+              spacing={isMobile ? "md" : "xl"}
               style={{
-                flex: 1,
-                minHeight: 0,
-                gridTemplateRows: "minmax(0, 1fr)",
+                flex: isStacked ? "none" : 1,
+                minHeight: isStacked ? "auto" : 0,
+                gridTemplateRows: isStacked ? "auto" : "minmax(0, 1fr)",
               }}
             >
               <Box
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  minHeight: 0,
+                  minHeight: isStacked ? 180 : 0,
                   minWidth: 0,
                 }}
               >
                 <Flex
                   justify="space-between"
                   align="center"
+                  wrap="wrap"
+                  gap={8}
                   mb="xs"
                   style={{ minHeight: 30, flexShrink: 0 }}
                 >
-                  <Text size="16px" fw={600} c="#FFE8B6">
+                  <Text size={isMobile ? "14px" : "16px"} fw={600} c="#FFE8B6">
                     Revenue Analytics
                   </Text>
 
@@ -847,7 +869,7 @@ export default function Dashboard() {
                     value={period}
                     onChange={(v) => v && setPeriod(v)}
                     allowDeselect={false}
-                    w={120}
+                    w={115}
                     size="xs"
                     styles={{
                       input: {
@@ -868,7 +890,7 @@ export default function Dashboard() {
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  minHeight: 0,
+                  minHeight: isStacked ? 180 : 0,
                   minWidth: 0,
                 }}
               >
@@ -877,7 +899,7 @@ export default function Dashboard() {
                   mb="xs"
                   style={{ minHeight: 30, flexShrink: 0 }}
                 >
-                  <Text size="16px" fw={600} c="#FFE8B6">
+                  <Text size={isMobile ? "14px" : "16px"} fw={600} c="#FFE8B6">
                     User Growth
                   </Text>
                 </Flex>
@@ -887,9 +909,9 @@ export default function Dashboard() {
             </SimpleGrid>
           </Box>
 
-          <Box style={{ flexShrink: 0 }}>
+          <Box style={{ flexShrink: 0, minWidth: 0 }}>
             <Flex justify="space-between" align="center" mb="xs">
-              <Text size="16px" fw={600} c="#FFE8B6">
+              <Text size={isMobile ? "14px" : "16px"} fw={600} c="#FFE8B6">
                 Recent Requests
               </Text>
               <Text
@@ -902,100 +924,111 @@ export default function Dashboard() {
               </Text>
             </Flex>
 
-            <Table
-              verticalSpacing={6}
-              horizontalSpacing="sm"
-              withRowBorders
-              styles={{
-                table: { color: "#FFFFFF" },
-                th: {
-                  color: "#FFE8B6",
-                  fontSize: "12px",
-                  fontWeight: 500,
-                  borderBottom: "1px solid rgba(255,255,255,0.15)",
-                },
-                td: {
-                  fontSize: "12px",
-                  borderBottom: "1px solid rgba(255,255,255,0.12)",
-                },
-              }}
-            >
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>ID</Table.Th>
-                  <Table.Th>Reader</Table.Th>
-                  <Table.Th>Author</Table.Th>
-                  <Table.Th>Book Name</Table.Th>
-                  <Table.Th>Book Status</Table.Th>
-                  <Table.Th>Actions</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
+            <Box style={{ width: "100%", overflowX: "auto" }}>
+              <Table
+                verticalSpacing={6}
+                horizontalSpacing={isStacked ? "xs" : "sm"}
+                withRowBorders
+                style={{ minWidth: isStacked ? 440 : 540 }}
+                styles={{
+                  table: { color: "#FFFFFF" },
+                  th: {
+                    color: "#FFE8B6",
+                    fontSize: isStacked ? "11px" : "12px",
+                    fontWeight: 500,
+                    borderBottom: "1px solid rgba(255,255,255,0.15)",
+                    whiteSpace: "nowrap",
+                  },
+                  td: {
+                    fontSize: isStacked ? "11px" : "12px",
+                    borderBottom: "1px solid rgba(255,255,255,0.12)",
+                    whiteSpace: "nowrap",
+                  },
+                }}
+              >
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>ID</Table.Th>
+                    <Table.Th>Reader</Table.Th>
+                    <Table.Th>Author</Table.Th>
+                    <Table.Th>Book Name</Table.Th>
+                    <Table.Th>Book Status</Table.Th>
+                    <Table.Th>Actions</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
 
-              <Table.Tbody>
-                {requests.map((req) => {
-                  const st = statusStyle(req.status);
+                <Table.Tbody>
+                  {requests.map((req) => {
+                    const st = statusStyle(req.status);
 
-                  return (
-                    <Table.Tr key={req.id}>
-                      <Table.Td>{req.shortId}</Table.Td>
+                    return (
+                      <Table.Tr key={req.id}>
+                        <Table.Td>{req.shortId}</Table.Td>
 
-                      <Table.Td>
-                        <Group gap={8} wrap="nowrap">
-                          <UserAvatar
-                            url={req.readerAvatar}
-                            name={req.reader}
-                            size={22}
-                          />
+                        <Table.Td>
+                          <Group gap={6} wrap="nowrap">
+                            <UserAvatar
+                              url={req.readerAvatar}
+                              name={req.reader}
+                              size={20}
+                            />
 
-                          <Text size="12px">{req.reader}</Text>
-                        </Group>
-                      </Table.Td>
+                            <Text size={isStacked ? "11px" : "12px"}>
+                              {req.reader}
+                            </Text>
+                          </Group>
+                        </Table.Td>
 
-                      <Table.Td>
-                        <Group gap={8} wrap="nowrap">
-                          <UserAvatar
-                            url={req.authorAvatar}
-                            name={req.author}
-                            size={22}
-                          />
+                        <Table.Td>
+                          <Group gap={6} wrap="nowrap">
+                            <UserAvatar
+                              url={req.authorAvatar}
+                              name={req.author}
+                              size={20}
+                            />
 
-                          <Text size="12px">{req.author}</Text>
-                        </Group>
-                      </Table.Td>
+                            <Text size={isStacked ? "11px" : "12px"}>
+                              {req.author}
+                            </Text>
+                          </Group>
+                        </Table.Td>
 
-                      <Table.Td fw={500}>{req.book}</Table.Td>
+                        <Table.Td fw={500}>{req.book}</Table.Td>
 
-                      <Table.Td>
-                        <Box
-                          px={10}
-                          py={3}
-                          style={{
-                            display: "inline-block",
-                            backgroundColor: st.bg,
-                            color: st.color,
-                            border: st.border,
-                            borderRadius: 20,
-                            fontSize: "11px",
-                          }}
-                        >
-                          {req.status}
-                        </Box>
-                      </Table.Td>
+                        <Table.Td>
+                          <Box
+                            px={8}
+                            py={2}
+                            style={{
+                              display: "inline-block",
+                              backgroundColor: st.bg,
+                              color: st.color,
+                              border: st.border,
+                              borderRadius: 20,
+                              fontSize: "10px",
+                            }}
+                          >
+                            {req.status}
+                          </Box>
+                        </Table.Td>
 
-                      <Table.Td>
-                        <ActionIcon
-                          variant="transparent"
-                          color="#FFE8B6"
-                          onClick={() => navigate(ROUTES.requestDetail(req.id))}
-                        >
-                          <FaEye size={14} />
-                        </ActionIcon>
-                      </Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
+                        <Table.Td>
+                          <ActionIcon
+                            variant="transparent"
+                            color="#FFE8B6"
+                            onClick={() =>
+                              navigate(ROUTES.requestDetail(req.id))
+                            }
+                          >
+                            <FaEye size={14} />
+                          </ActionIcon>
+                        </Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
+                </Table.Tbody>
+              </Table>
+            </Box>
 
             {!loading && requests.length === 0 && (
               <Text ta="center" c="#B8B4B0" size="xs" py="sm">
@@ -1006,21 +1039,22 @@ export default function Dashboard() {
         </Box>
 
         <Box
-          w={230}
+          w={isStacked ? "100%" : 230}
           style={{
             flexShrink: 0,
-            height: "100%",
+            height: isStacked ? "auto" : "100%",
+            maxHeight: isStacked ? 280 : "100%",
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",
           }}
         >
-          <Text size="20px" fw={600} c="#FFE8B6" mb="sm">
+          <Text size={isMobile ? "17px" : "20px"} fw={600} c="#FFE8B6" mb="sm">
             Users
           </Text>
 
           <Stack
-            gap="md"
+            gap="sm"
             style={{
               flex: 1,
               overflowY: "auto",
@@ -1029,18 +1063,24 @@ export default function Dashboard() {
           >
             {users.map((user) => (
               <Group key={user.id} gap="sm" wrap="nowrap">
-                <UserAvatar url={user.avatar} name={user.name} size={40} />
+                <UserAvatar url={user.avatar} name={user.name} size={36} />
 
-                <Box>
+                <Box style={{ minWidth: 0 }}>
                   <Text
                     size="13px"
                     fw={500}
                     c="#FFE8B6"
+                    truncate
                     style={{ lineHeight: 1.2 }}
                   >
                     {user.name}
                   </Text>
-                  <Text size="11px" c="#8C8C8C" style={{ lineHeight: 1.2 }}>
+                  <Text
+                    size="11px"
+                    c="#8C8C8C"
+                    truncate
+                    style={{ lineHeight: 1.2 }}
+                  >
                     {user.role}
                   </Text>
                 </Box>

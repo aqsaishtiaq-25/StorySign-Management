@@ -13,6 +13,7 @@ import {
   TextInput,
   UnstyledButton,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { FaSearch, FaFilter, FaEdit } from "react-icons/fa";
 import { MdOutlineVerified } from "react-icons/md";
 
@@ -47,7 +48,7 @@ const FEE_FILTER_ITEMS: { value: FeeHistoryFilter; label: string }[] = [
   { value: "DAYS_30", label: "Last 30 Days" },
 ];
 
-/** Icon wrapper: size comes from the Box, icon fills it (avoids the style typing error) */
+/** Icon wrapper: fixed crisp icon size so it never distorts on narrow screens */
 const Ico = ({
   icon: Icon,
   n,
@@ -61,14 +62,16 @@ const Ico = ({
 }) => (
   <Box
     style={{
-      width: uMin(n, min),
-      height: uMin(n, min),
-      display: "flex",
+      minWidth: min,
+      minHeight: min,
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
       flexShrink: 0,
       color,
     }}
   >
-    <Icon size="100%" />
+    <Icon size={min} />
   </Box>
 );
 
@@ -205,6 +208,10 @@ function validateAutographFee(rawValue: string): string {
 }
 
 export default function Autograph() {
+  const isCompact = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
+  const isTiny = useMediaQuery("(max-width: 420px)");
+
   // "list" = screen 1, "edit" = screen 2, success popup = screen 3
   const [view, setView] = useState<"list" | "edit">("list");
   const [successOpen, setSuccessOpen] = useState<boolean>(false);
@@ -395,6 +402,7 @@ export default function Autograph() {
           ...rootVars,
           flex: 1,
           minHeight: 0,
+          minWidth: 0,
           display: "flex",
           flexDirection: "column",
           fontFamily: '"Nunito", Arial, sans-serif',
@@ -408,8 +416,13 @@ export default function Autograph() {
               style={{
                 flex: 1,
                 minHeight: 0,
-                padding: `${u(38)} ${u(30)} 0`,
-                borderRadius: u(18),
+                minWidth: 0,
+                padding: isMobile
+                  ? "14px 12px 0"
+                  : isCompact
+                    ? "22px 20px 0"
+                    : `${u(38)} ${u(30)} 0`,
+                borderRadius: isMobile ? "16px" : u(18),
                 display: "flex",
                 flexDirection: "column",
                 overflow: "hidden",
@@ -418,94 +431,147 @@ export default function Autograph() {
               <Text
                 c={C.cream}
                 fw={600}
-                style={{ fontSize: uMin(34, 17), lineHeight: 1 }}
+                style={{
+                  fontSize: isMobile ? "17px" : uMin(34, 17),
+                  lineHeight: 1.2,
+                }}
               >
                 Current Autograph Fee
               </Text>
 
               {/* CURRENT FEE CARD */}
-              <Box
+              <Flex
                 bg={C.cream}
+                align="center"
+                justify="space-between"
+                wrap="wrap"
+                gap={8}
                 style={{
-                  position: "relative",
                   flexShrink: 0,
-                  height: u(84),
-                  marginTop: u(30),
-                  borderRadius: u(10),
-                  display: "flex",
-                  alignItems: "center",
-                  paddingLeft: u(25),
-                  paddingRight: u(44),
+                  minHeight: isMobile ? 58 : uMin(84, 68),
+                  marginTop: isMobile ? 12 : u(30),
+                  borderRadius: isMobile ? "10px" : u(10),
+                  padding: isTiny
+                    ? "10px 10px"
+                    : isMobile
+                      ? "10px 14px"
+                      : `0 ${uMin(44, 24)} 0 ${uMin(25, 16)}`,
+                  overflow: "hidden",
+                  minWidth: 0,
                 }}
               >
                 <Text
                   c="#51473B"
-                  style={{ fontSize: uMin(20, 11), lineHeight: 1 }}
+                  style={{
+                    fontSize: isTiny
+                      ? "12px"
+                      : isMobile
+                        ? "13px"
+                        : uMin(20, 12),
+                    lineHeight: 1.2,
+                    minWidth: 0,
+                    flex: "1 1 auto",
+                  }}
                 >
                   Autograph Fee
                 </Text>
 
-                <Text
-                  c="#171717"
-                  fw={800}
-                  style={{
-                    position: "absolute",
-                    left: "54.5%",
-                    transform: "translateX(-50%)",
-                    fontSize: uMin(32, 16),
-                    lineHeight: 1,
-                  }}
+                <Flex
+                  align="center"
+                  gap={isTiny ? 8 : 14}
+                  style={{ flexShrink: 0 }}
                 >
-                  {currentFee}
-                </Text>
+                  <Text
+                    c="#171717"
+                    fw={800}
+                    style={{
+                      fontSize: isTiny
+                        ? "16px"
+                        : isMobile
+                          ? "19px"
+                          : uMin(32, 18),
+                      lineHeight: 1,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {currentFee}
+                  </Text>
 
-                <UnstyledButton
-                  aria-label="Edit autograph fee"
-                  className="action"
-                  onClick={openEdit}
-                  style={{
-                    marginLeft: "auto",
-                    color: C.brown,
-                    display: "flex",
-                  }}
-                >
-                  <Ico icon={FaEdit} n={32} min={16} />
-                </UnstyledButton>
-              </Box>
+                  <UnstyledButton
+                    aria-label="Edit autograph fee"
+                    className="action"
+                    onClick={openEdit}
+                    style={{
+                      color: C.brown,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                      padding: 4,
+                    }}
+                  >
+                    <Ico icon={FaEdit} n={24} min={isTiny ? 15 : 18} />
+                  </UnstyledButton>
+                </Flex>
+              </Flex>
 
               {/* TITLE + SEARCH + FILTER */}
               <Flex
                 align="center"
                 justify="space-between"
-                style={{ marginTop: u(30), height: u(42), flexShrink: 0 }}
+                wrap="wrap"
+                gap={10}
+                style={{
+                  marginTop: isMobile ? 18 : u(30),
+                  minHeight: isMobile ? "auto" : uMin(42, 36),
+                  flexShrink: 0,
+                }}
               >
                 <Text
                   c={C.cream}
                   fw={600}
-                  style={{ fontSize: uMin(34, 17), lineHeight: 1 }}
+                  style={{
+                    fontSize: isMobile ? "17px" : uMin(34, 17),
+                    lineHeight: 1.2,
+                  }}
                 >
                   Autograph Fee History
                 </Text>
 
-                <Flex align="center" style={{ gap: u(25) }}>
+                <Flex
+                  align="center"
+                  wrap="wrap"
+                  gap={10}
+                  style={{
+                    maxWidth: "100%",
+                    width: isMobile ? "100%" : "auto",
+                  }}
+                >
                   <TextInput
                     placeholder="Search"
                     value={tableSearch}
                     onChange={(e) => setTableSearch(e.currentTarget.value)}
-                    leftSection={<Ico icon={FaSearch} n={13} min={9} />}
+                    leftSection={<Ico icon={FaSearch} n={13} min={11} />}
+                    style={{
+                      flex: isMobile ? "1 1 130px" : "none",
+                      minWidth: 0,
+                    }}
                     styles={{
-                      root: { width: u(296) },
+                      root: { width: isMobile ? "100%" : uMin(296, 190) },
                       input: {
-                        height: u(42),
+                        height: isMobile ? 36 : uMin(42, 36),
                         minHeight: 0,
                         background: "#303030",
                         border: "none",
                         borderRadius: 999,
                         color: "#FFFFFF",
-                        paddingLeft: `max(34px, ${u(44)})`,
-                        fontSize: uMin(16, 11),
+                        paddingLeft: isMobile ? 34 : `max(34px, ${u(44)})`,
+                        fontSize: isMobile ? "12px" : uMin(16, 11),
                       },
-                      section: { color: C.cream, width: `max(34px, ${u(44)})` },
+                      section: {
+                        color: C.cream,
+                        width: isMobile ? 34 : `max(34px, ${u(44)})`,
+                      },
                     }}
                   />
 
@@ -514,9 +580,9 @@ export default function Autograph() {
                       <UnstyledButton
                         className="action"
                         style={{
-                          width: u(122),
-                          minWidth: 105,
-                          height: u(42),
+                          minWidth: isMobile ? 96 : 110,
+                          width: isMobile ? "auto" : uMin(122, 110),
+                          height: isMobile ? 36 : uMin(42, 36),
                           borderRadius: 999,
                           background:
                             historyFilter === "ALL" ? "#303030" : C.active,
@@ -524,12 +590,18 @@ export default function Autograph() {
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          gap: u(8),
-                          padding: "0 12px",
+                          gap: 8,
+                          padding: "0 14px",
+                          flexShrink: 0,
                         }}
                       >
-                        <Ico icon={FaFilter} n={13} min={9} />
-                        <Text style={{ fontSize: uMin(16, 11) }}>
+                        <Ico icon={FaFilter} n={13} min={11} />
+                        <Text
+                          style={{
+                            fontSize: isMobile ? "12px" : uMin(16, 11),
+                            whiteSpace: "nowrap",
+                          }}
+                        >
                           {historyFilter === "ALL"
                             ? "Filter"
                             : activeFilterLabel}
@@ -573,7 +645,8 @@ export default function Autograph() {
                 style={{
                   flex: 1,
                   minHeight: 0,
-                  marginTop: u(24),
+                  minWidth: 0,
+                  marginTop: isMobile ? 14 : u(24),
                   overflowY: "auto",
                   overflowX: "auto",
                 }}
@@ -599,23 +672,23 @@ export default function Autograph() {
                     styles={{
                       table: {
                         width: "100%",
-                        minWidth: 520,
-                        tableLayout: "fixed",
+                        minWidth: isCompact ? 560 : 520,
+                        tableLayout: isCompact ? "auto" : "fixed",
                         borderCollapse: "collapse",
                       },
                       th: {
-                        height: u(34),
-                        padding: 0,
+                        height: isMobile ? 34 : uMin(34, 28),
+                        padding: isCompact ? "0 8px" : 0,
                         color: C.cream,
-                        fontSize: uMin(27, 13),
+                        fontSize: isMobile ? "13px" : uMin(27, 13),
                         fontWeight: 600,
                         whiteSpace: "nowrap",
                         textAlign: "left",
                         borderBottom: "none",
                       },
                       td: {
-                        height: u(97),
-                        padding: 0,
+                        height: isMobile ? 64 : uMin(97, 68),
+                        padding: isCompact ? "0 8px" : 0,
                         verticalAlign: "middle",
                         whiteSpace: "nowrap",
                         borderTop: "none",
@@ -625,9 +698,16 @@ export default function Autograph() {
                   >
                     <Table.Thead>
                       <Table.Tr>
-                        <Table.Th w="42.7%">Autograph Fee</Table.Th>
-                        <Table.Th w="46.9%">Updated By</Table.Th>
-                        <Table.Th w="10.4%" style={{ textAlign: "center" }}>
+                        <Table.Th w={isCompact ? "auto" : "42.7%"}>
+                          Autograph Fee
+                        </Table.Th>
+                        <Table.Th w={isCompact ? "auto" : "46.9%"}>
+                          Updated By
+                        </Table.Th>
+                        <Table.Th
+                          w={isCompact ? "auto" : "10.4%"}
+                          style={{ textAlign: "center" }}
+                        >
                           Date
                         </Table.Th>
                       </Table.Tr>
@@ -639,7 +719,9 @@ export default function Autograph() {
                           <Table.Td>
                             <Text
                               c="#B85A2A"
-                              style={{ fontSize: uMin(22, 12) }}
+                              style={{
+                                fontSize: isMobile ? "13px" : uMin(22, 12),
+                              }}
                             >
                               {row.fee}
                             </Text>
@@ -647,7 +729,9 @@ export default function Autograph() {
                           <Table.Td>
                             <Text
                               c={C.white}
-                              style={{ fontSize: uMin(17, 10) }}
+                              style={{
+                                fontSize: isMobile ? "12px" : uMin(17, 11),
+                              }}
                             >
                               {row.updatedBy}
                             </Text>
@@ -656,7 +740,9 @@ export default function Autograph() {
                             <Text
                               c={C.white}
                               ta="center"
-                              style={{ fontSize: uMin(17, 10) }}
+                              style={{
+                                fontSize: isMobile ? "12px" : uMin(17, 11),
+                              }}
                             >
                               {row.date}
                             </Text>
@@ -695,9 +781,13 @@ export default function Autograph() {
             bg={C.panel}
             style={{
               flex: "0 0 auto",
-              height: u(394),
-              padding: `${u(38)} ${u(30)} 0`,
-              borderRadius: u(12),
+              minHeight: isMobile ? 250 : uMin(394, 300),
+              padding: isMobile
+                ? "18px 16px 22px"
+                : isCompact
+                  ? "24px 24px 28px"
+                  : `${u(38)} ${u(30)} ${u(32)}`,
+              borderRadius: isMobile ? "16px" : u(12),
               display: "flex",
               flexDirection: "column",
               overflow: "hidden",
@@ -706,7 +796,10 @@ export default function Autograph() {
             <Text
               c={C.cream}
               fw={600}
-              style={{ fontSize: uMin(34, 17), lineHeight: 1 }}
+              style={{
+                fontSize: isMobile ? "18px" : uMin(34, 17),
+                lineHeight: 1.2,
+              }}
             >
               Updated Autograph Fee
             </Text>
@@ -720,16 +813,16 @@ export default function Autograph() {
                 if (e.key === "Enter") handleUpdate();
               }}
               styles={{
-                root: { marginTop: u(30), flexShrink: 0 },
+                root: { marginTop: isMobile ? 16 : u(30), flexShrink: 0 },
                 input: {
-                  height: u(48),
+                  height: isMobile ? 40 : uMin(48, 38),
                   minHeight: 0,
                   background: C.bg,
                   border: "none",
                   borderRadius: u(4),
                   color: "#FFFFFF",
-                  fontSize: uMin(18, 11),
-                  paddingLeft: u(25),
+                  fontSize: isMobile ? "13px" : uMin(18, 12),
+                  paddingLeft: isMobile ? 14 : u(25),
                 },
               }}
             />
@@ -740,19 +833,26 @@ export default function Autograph() {
               </Text>
             )}
 
-            <Flex style={{ marginTop: u(119), gap: u(24), flexShrink: 0 }}>
+            <Flex
+              wrap="wrap"
+              style={{
+                marginTop: isMobile ? 28 : uMin(119, 44),
+                gap: isMobile ? 12 : u(24),
+                flexShrink: 0,
+              }}
+            >
               <Button
                 className="action"
                 onClick={handleUpdate}
                 loading={saving}
-                w={u(249)}
-                h={u(51)}
+                w={isMobile ? "100%" : uMin(249, 150)}
+                h={isMobile ? 38 : uMin(51, 38)}
                 radius={u(3)}
                 styles={{
                   root: {
                     background: C.brown,
                     color: C.white,
-                    fontSize: uMin(19, 11),
+                    fontSize: isMobile ? "13px" : uMin(19, 12),
                     fontWeight: 400,
                     minWidth: 110,
                   },
@@ -764,14 +864,14 @@ export default function Autograph() {
               <Button
                 className="action"
                 onClick={() => setView("list")}
-                w={u(252)}
-                h={u(51)}
+                w={isMobile ? "100%" : uMin(252, 150)}
+                h={isMobile ? 38 : uMin(51, 38)}
                 radius={u(3)}
                 styles={{
                   root: {
                     background: C.bg,
                     color: C.white,
-                    fontSize: uMin(19, 11),
+                    fontSize: isMobile ? "13px" : uMin(19, 12),
                     fontWeight: 400,
                     minWidth: 110,
                   },
@@ -798,11 +898,10 @@ export default function Autograph() {
           content: {
             background: C.cream,
             flex: "0 0 auto",
-            width: u(610),
+            width: uMin(610, 320),
             minWidth: 300,
             maxWidth: "92vw",
-            height: u(370),
-            minHeight: 240,
+            minHeight: isMobile ? 230 : uMin(370, 250),
           },
           body: { height: "100%" },
         }}
@@ -812,7 +911,11 @@ export default function Autograph() {
           justify="flex-start"
           gap={0}
           h="100%"
-          style={{ paddingTop: u(60) }}
+          style={{
+            paddingTop: isMobile ? 28 : u(60),
+            paddingBottom: isMobile ? 24 : u(32),
+            paddingInline: 16,
+          }}
         >
           <Ico icon={MdOutlineVerified} n={64} min={40} color="#3B2A1A" />
 
@@ -820,8 +923,8 @@ export default function Autograph() {
             c="#1F1F1F"
             ta="center"
             style={{
-              marginTop: u(30),
-              fontSize: uMin(22, 13),
+              marginTop: isMobile ? 16 : u(30),
+              fontSize: isMobile ? "15px" : uMin(22, 13),
               lineHeight: 1.5,
             }}
           >
@@ -833,15 +936,15 @@ export default function Autograph() {
           <Button
             className="action"
             onClick={handleOkay}
-            w={u(160)}
-            h={u(50)}
+            w={isMobile ? 130 : uMin(160, 110)}
+            h={isMobile ? 36 : uMin(50, 36)}
             radius={u(2)}
-            style={{ marginTop: u(40) }}
+            style={{ marginTop: isMobile ? 22 : u(40) }}
             styles={{
               root: {
                 background: C.brown,
                 color: C.white,
-                fontSize: uMin(19, 11),
+                fontSize: isMobile ? "13px" : uMin(19, 12),
                 fontWeight: 400,
                 minWidth: 90,
                 outline: "none",

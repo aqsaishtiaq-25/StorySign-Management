@@ -9,6 +9,7 @@ import {
   TextInput,
   Avatar,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -73,6 +74,7 @@ export default function ReaderLayout({
   activePage = "reader",
 }: ReaderLayoutProps) {
   const navigate = useNavigate();
+  const isCompactSidebar = useMediaQuery("(max-width: 768px)");
 
   const [searchText, setSearchText] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -262,32 +264,37 @@ export default function ReaderLayout({
   };
 
   const activeBlock = (Icon: any) => (
-    <Flex direction="column" align="center" gap={4}>
+    <Flex direction="column" align="center" gap={3}>
       <Box
-        p={9}
+        p={isCompactSidebar ? 7 : 9}
         style={{
           backgroundColor: accentCardBg,
           borderRadius: "50%",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          flexShrink: 0,
         }}
       >
-        <Icon size={18} color={titleColor} />
+        <Icon size={isCompactSidebar ? 15 : 18} color={titleColor} />
       </Box>
 
       <Box
-        px="md"
-        py={3}
+        px={isCompactSidebar ? 6 : "md"}
+        py={2}
         style={{
           backgroundColor: titleColor,
           borderRadius: "12px",
+          maxWidth: isCompactSidebar ? 64 : "none",
+          overflow: "hidden",
+          flexShrink: 0,
         }}
       >
         <Text
-          size="10px"
+          size={isCompactSidebar ? "8px" : "10px"}
           fw={600}
           c={accentCardBg}
+          truncate
           style={{ whiteSpace: "nowrap" }}
         >
           {activeLabel}
@@ -300,17 +307,21 @@ export default function ReaderLayout({
     <>
       <GlobalLoader />
       <Flex
-        h="100vh"
-        w="100vw"
+        h="100dvh"
+        w="100%"
         bg={outerBg}
         c="white"
-        style={{ overflow: "hidden", fontFamily: "sans-serif" }}
+        style={{
+          overflow: "hidden",
+          fontFamily: "sans-serif",
+          maxWidth: "100vw",
+        }}
       >
         {/* Sidebar */}
         <Box
-          w={180}
-          py="md"
-          px="xs"
+          w={isCompactSidebar ? 72 : 180}
+          py="sm"
+          px={isCompactSidebar ? 4 : "xs"}
           style={{
             backgroundColor: outerBg,
             display: "flex",
@@ -318,12 +329,18 @@ export default function ReaderLayout({
             alignItems: "center",
             height: "100%",
             flexShrink: 0,
+            overflow: "hidden",
           }}
         >
           <img
             src={logo}
             alt="StorySign"
-            style={{ width: "64px", height: "auto", marginBottom: "10px" }}
+            style={{
+              width: isCompactSidebar ? "42px" : "64px",
+              height: "auto",
+              marginBottom: "8px",
+              flexShrink: 0,
+            }}
           />
 
           <Box
@@ -334,8 +351,12 @@ export default function ReaderLayout({
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              justifyContent: "flex-start",
-              gap: "clamp(21px, 2.4vh, 21px)",
+              justifyContent: "space-between",
+              gap: isCompactSidebar ? "10px" : "14px",
+              overflowY: "auto",
+              scrollbarWidth: "none",
+              paddingTop: "4px",
+              paddingBottom: "8px",
             }}
           >
             {isDashboard ? (
@@ -343,9 +364,12 @@ export default function ReaderLayout({
             ) : (
               <UnstyledButton
                 onClick={() => goTo("/dashboard")}
-                style={{ display: "flex" }}
+                style={{ display: "flex", flexShrink: 0 }}
               >
-                <MdDashboard size={20} color={accentCardBg} />
+                <MdDashboard
+                  size={isCompactSidebar ? 16 : 20}
+                  color={accentCardBg}
+                />
               </UnstyledButton>
             )}
 
@@ -355,7 +379,7 @@ export default function ReaderLayout({
                   <UnstyledButton
                     key={idx}
                     onClick={() => goTo(navRoutes[idx])}
-                    style={{ display: "flex" }}
+                    style={{ display: "flex", flexShrink: 0 }}
                   >
                     {activeBlock(Icon)}
                   </UnstyledButton>
@@ -368,11 +392,12 @@ export default function ReaderLayout({
                   onClick={() => goTo(navRoutes[idx])}
                   style={{
                     display: "flex",
+                    flexShrink: 0,
                     cursor: navRoutes[idx] ? "pointer" : "default",
                   }}
                 >
                   <Icon
-                    size={17}
+                    size={isCompactSidebar ? 15 : 17}
                     color={accentCardBg}
                     style={{ opacity: 0.9 }}
                   />
@@ -381,11 +406,19 @@ export default function ReaderLayout({
             })}
           </Box>
 
-          <Box pt="xs" mt="auto">
+          <Box pt="xs" style={{ flexShrink: 0 }}>
             <UnstyledButton onClick={handleLogout}>
-              <Group gap={6} wrap="nowrap">
-                <BiLogOut size={18} color={accentCardBg} />
-                <Text size="xs" fw={600} c={accentCardBg}>
+              <Group gap={isCompactSidebar ? 3 : 6} wrap="nowrap">
+                <BiLogOut
+                  size={isCompactSidebar ? 15 : 18}
+                  color={accentCardBg}
+                />
+                <Text
+                  size={isCompactSidebar ? "9px" : "xs"}
+                  fw={600}
+                  c={accentCardBg}
+                  style={{ whiteSpace: "nowrap" }}
+                >
                   Log Out
                 </Text>
               </Group>
@@ -399,20 +432,21 @@ export default function ReaderLayout({
             flex: 1,
             minWidth: 0,
             backgroundColor: outerBg,
-            padding: "16px 24px 16px 24px",
+            padding: isCompactSidebar ? "12px 10px" : "16px 24px 16px 24px",
             height: "100%",
             display: "flex",
             flexDirection: "column",
-            overflow: "hidden",
+            overflowY: "auto",
+            overflowX: "hidden",
             boxSizing: "border-box",
           }}
         >
-          <Flex align="center" justify="space-between" mb="md">
+          <Flex align="center" justify="space-between" gap={12} mb="md">
             <Text size="22px" fw={600} c={accentCardBg}>
               {title}
             </Text>
 
-            <Group gap={28} align="center">
+            <Group gap={28} align="center" wrap="wrap">
               <TextInput
                 placeholder="Search"
                 value={searchText}
@@ -421,6 +455,7 @@ export default function ReaderLayout({
                 styles={{
                   input: {
                     width: "240px",
+                    maxWidth: "100%",
                     height: "36px",
                     backgroundColor: "transparent",
                     border: "1px solid rgba(255, 255, 255, 0.25)",
