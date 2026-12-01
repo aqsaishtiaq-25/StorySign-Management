@@ -10,6 +10,7 @@ import {
   TextInput,
   UnstyledButton,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { FaSearch } from "react-icons/fa";
 import { MdOutlineVerified } from "react-icons/md";
 
@@ -103,35 +104,36 @@ function requiredMessage(missing: string[]): string {
 }
 
 /* ---------------- shared styles ---------------- */
-const searchInputStyles = {
-  root: { width: 280 },
+const getSearchInputStyles = (isCompact: boolean, isMobile: boolean) => ({
+  root: {
+    width: isMobile ? "100%" : isCompact ? 220 : 280,
+    flex: isMobile ? "1 1 100%" : undefined,
+  },
   input: {
-    height: 38,
+    height: isMobile ? 36 : 38,
     background: C.bg,
     border: "none",
     borderRadius: 999,
     color: "#FFFFFF",
     paddingLeft: 38,
-    fontSize: 14,
+    fontSize: isMobile ? 13 : 14,
   },
-};
+});
 
-// sizes screen ki height (vh) ke hisaab se scale hote hain taake sab ek screen mein fit ho
-// Error par ab box laal nahi hota, error ka message neeche dikhta hai
-const fieldInput = () => ({
+const fieldInput = (isMobile = false) => ({
   height: "clamp(36px, 5.2vh, 44px)",
   minHeight: 0,
   background: C.bg,
   border: "none",
   borderRadius: 4,
   color: "#FFFFFF",
-  fontSize: 14,
-  paddingLeft: 20,
+  fontSize: isMobile ? 13 : 14,
+  paddingLeft: isMobile ? 14 : 20,
 });
 
 const labelStyle = {
   fontSize: "clamp(15px, 2.2vh, 20px)",
-  lineHeight: 1,
+  lineHeight: 1.1,
   marginTop: "clamp(10px, 2.4vh, 22px)",
   marginBottom: "clamp(6px, 1.2vh, 12px)",
 };
@@ -145,6 +147,10 @@ function NotificationList({
   onSend: () => void;
   canSend: boolean;
 }) {
+  const isCompact = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
+  const isShortHeight = useMediaQuery("(max-height: 620px)");
+
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
@@ -207,6 +213,8 @@ function NotificationList({
     };
   }, [page, debouncedSearch]);
 
+  const useFlexibleRows = Boolean(isMobile || isShortHeight);
+
   return (
     <>
       <Box
@@ -214,31 +222,51 @@ function NotificationList({
         style={{
           flex: 1,
           minHeight: 0,
-          padding: "clamp(16px, 2.8vh, 24px) 28px 0",
-          borderRadius: 20,
+          padding: isMobile
+            ? "12px 12px 10px"
+            : `clamp(16px, 2.8vh, 24px) ${isCompact ? 18 : 28}px 4px`,
+          borderRadius: isMobile ? 16 : 20,
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
           boxSizing: "border-box",
+          minWidth: 0,
         }}
       >
         {/* Title + search + send button (send button sirf admin ko) */}
-        <Flex align="center" justify="space-between" style={{ flexShrink: 0 }}>
+        <Flex
+          direction={isCompact ? "column" : "row"}
+          align={isCompact ? "stretch" : "center"}
+          justify="space-between"
+          gap={isMobile ? 8 : 14}
+          style={{ flexShrink: 0 }}
+        >
           <Text
             fw={600}
             c={C.cream}
-            style={{ fontSize: "clamp(20px, 3.2vh, 26px)", lineHeight: 1 }}
+            style={{
+              fontSize: isMobile ? "18px" : "clamp(20px, 3.2vh, 26px)",
+              lineHeight: 1.2,
+            }}
           >
             All Notifications
           </Text>
 
-          <Flex align="center" gap={20}>
+          <Flex
+            direction={isMobile ? "column" : "row"}
+            align={isMobile ? "stretch" : "center"}
+            wrap="wrap"
+            gap={isMobile ? 8 : 14}
+          >
             <TextInput
               placeholder="Search"
               value={search}
               onChange={(e) => setSearch(e.currentTarget.value)}
               leftSection={<FaSearch size={13} color={C.cream} />}
-              styles={searchInputStyles}
+              styles={getSearchInputStyles(
+                Boolean(isCompact),
+                Boolean(isMobile),
+              )}
             />
 
             {canSend && (
@@ -246,18 +274,19 @@ function NotificationList({
                 className="action"
                 onClick={onSend}
                 style={{
-                  width: 190,
-                  height: 40,
+                  width: isMobile ? "100%" : 190,
+                  height: isMobile ? 36 : 40,
                   borderRadius: 999,
                   background: C.brown,
                   color: C.white,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
+                  flexShrink: 0,
                 }}
               >
                 <Text
-                  size="15px"
+                  size={isMobile ? "13px" : "15px"}
                   fw={600}
                   style={{ lineHeight: 1, whiteSpace: "nowrap" }}
                 >
@@ -268,17 +297,20 @@ function NotificationList({
           </Flex>
         </Flex>
 
-        {/* List: hamesha PAGE_SIZE (7) barabar hisson mein bati hui,
-            isliye kam rows hon to bhi har row ka size same rehta hai */}
+        {/* Bari screen par 7 barabar rows; choti screen/height par natural height taake overlap ya edge-cut na ho */}
         <Box
           className="hide-scrollbar"
-          mt={12}
+          mt={10}
           style={{
             flex: 1,
             minHeight: 0,
             overflowY: "auto",
-            display: "grid",
-            gridTemplateRows: `repeat(${PAGE_SIZE}, minmax(clamp(54px, 9vh, 84px), 1fr))`,
+            paddingBottom: 8,
+            display: useFlexibleRows ? "flex" : "grid",
+            flexDirection: useFlexibleRows ? "column" : undefined,
+            gridTemplateRows: useFlexibleRows
+              ? undefined
+              : `repeat(${PAGE_SIZE}, minmax(clamp(58px, 9.2vh, 84px), 1fr))`,
           }}
         >
           {loading ? (
@@ -309,38 +341,48 @@ function NotificationList({
             items.map((item) => (
               <Box
                 key={item.id}
+                pt={useFlexibleRows ? 10 : 6}
+                pb={useFlexibleRows ? 12 : 8}
                 style={{
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "center",
+                  flexShrink: useFlexibleRows ? 0 : undefined,
                   borderBottom: `1px solid ${C.border}`,
+                  minWidth: 0,
+                  overflow: "visible",
                 }}
               >
                 <Text
                   fw={700}
                   c={C.cream}
                   style={{
-                    fontSize: "clamp(13px, 2.1vh, 18px)",
-                    lineHeight: 1.1,
+                    fontSize: isMobile ? "13px" : "clamp(13px, 2.1vh, 18px)",
+                    lineHeight: 1.3,
+                    wordBreak: "break-word",
                   }}
                 >
                   {item.title}
                 </Text>
 
                 <Flex
-                  align="center"
+                  direction={isMobile ? "column" : "row"}
+                  align={isMobile ? "flex-start" : "center"}
                   justify="space-between"
-                  gap={16}
-                  pr={16}
-                  style={{ marginTop: "clamp(4px, 0.9vh, 10px)" }}
+                  gap={isMobile ? 6 : 16}
+                  pr={isMobile ? 0 : 16}
+                  style={{
+                    marginTop: isMobile ? 5 : "clamp(4px, 0.9vh, 10px)",
+                  }}
                 >
                   <Text
                     c={C.muted}
                     style={{
-                      fontSize: "clamp(11px, 1.8vh, 15px)",
-                      lineHeight: 1.2,
+                      fontSize: isMobile ? "12px" : "clamp(11px, 1.8vh, 15px)",
+                      lineHeight: 1.35,
                       flex: 1,
                       minWidth: 0,
+                      wordBreak: "break-word",
                     }}
                   >
                     {item.message}
@@ -349,9 +391,10 @@ function NotificationList({
                   <Text
                     c={C.white}
                     style={{
-                      fontSize: "clamp(11px, 1.8vh, 15px)",
-                      lineHeight: 1.2,
+                      fontSize: isMobile ? "11px" : "clamp(11px, 1.8vh, 15px)",
+                      lineHeight: 1.3,
                       whiteSpace: "nowrap",
+                      flexShrink: 0,
                     }}
                   >
                     {item.date}
@@ -377,6 +420,8 @@ function SendForm({
   onCancel: () => void;
   onSent: (count: number | null) => void;
 }) {
+  const isMobile = useMediaQuery("(max-width: 600px)");
+
   const [recipient, setRecipient] = useState<string | null>(null);
   const [title, setTitle] = useState<string>("");
   const [message, setMessage] = useState<string>("");
@@ -384,8 +429,6 @@ function SendForm({
   const [sending, setSending] = useState<boolean>(false);
   const [sendError, setSendError] = useState<string>("");
 
-  // Jo fields khali hain unke naam. Send dabane ke baad ye har change par khud update hota hai,
-  // is liye ek field bharte hi uska naam message se hat jata hai
   const missing = [
     !recipient && "recipients",
     title.trim() === "" && "title",
@@ -427,18 +470,24 @@ function SendForm({
       style={{
         flex: 1,
         minHeight: 0,
-        padding: "clamp(18px, 3.2vh, 32px) 30px clamp(16px, 2.8vh, 28px)",
-        borderRadius: 20,
+        padding: isMobile
+          ? "16px 14px 18px"
+          : "clamp(18px, 3.2vh, 32px) 30px clamp(16px, 2.8vh, 28px)",
+        borderRadius: isMobile ? 16 : 20,
         display: "flex",
         flexDirection: "column",
         overflowY: "auto",
         boxSizing: "border-box",
+        minWidth: 0,
       }}
     >
       <Text
         fw={700}
         c={C.cream}
-        style={{ fontSize: "clamp(20px, 3.4vh, 28px)", lineHeight: 1 }}
+        style={{
+          fontSize: isMobile ? "19px" : "clamp(20px, 3.4vh, 28px)",
+          lineHeight: 1.15,
+        }}
       >
         Send Notification
       </Text>
@@ -456,7 +505,7 @@ function SendForm({
         allowDeselect={false}
         classNames={{ input: "np-input", option: "np-option" }}
         styles={{
-          input: fieldInput(),
+          input: fieldInput(Boolean(isMobile)),
           section: { color: C.cream },
           dropdown: { background: C.bg, border: `1px solid ${C.border}` },
         }}
@@ -471,7 +520,7 @@ function SendForm({
         value={title}
         onChange={(e) => setTitle(e.currentTarget.value)}
         classNames={{ input: "np-input" }}
-        styles={{ input: fieldInput() }}
+        styles={{ input: fieldInput(Boolean(isMobile)) }}
       />
 
       <Text c={C.cream} fw={600} style={labelStyle}>
@@ -486,23 +535,22 @@ function SendForm({
         classNames={{ input: "np-input" }}
         styles={{
           input: {
-            ...fieldInput(),
+            ...fieldInput(Boolean(isMobile)),
             height: "clamp(80px, 17vh, 150px)",
-            padding: 20,
+            padding: isMobile ? 14 : 20,
           },
         }}
       />
 
-      {/* Khali fields ka message ya backend ka error (ek waqt mein ek hi) */}
       {errorText && (
         <Text c="#FF6B6B" size="sm" mt={10} role="alert">
           {errorText}
         </Text>
       )}
 
-      {/* Buttons panel ke bottom par */}
       <Flex
-        gap={20}
+        direction={isMobile ? "column" : "row"}
+        gap={isMobile ? 12 : 20}
         style={{ marginTop: "auto", paddingTop: "clamp(14px, 2.4vh, 24px)" }}
       >
         <UnstyledButton
@@ -510,7 +558,7 @@ function SendForm({
           onClick={handleSend}
           disabled={sending}
           style={{
-            width: 210,
+            width: isMobile ? "100%" : 210,
             height: "clamp(38px, 5vh, 44px)",
             borderRadius: 8,
             background: C.brown,
@@ -534,7 +582,7 @@ function SendForm({
           className="action"
           onClick={onCancel}
           style={{
-            width: 210,
+            width: isMobile ? "100%" : 210,
             height: "clamp(38px, 5vh, 44px)",
             borderRadius: 8,
             background: C.bg,
@@ -568,6 +616,8 @@ function SentModal({
   count: number | null;
   onOkay: () => void;
 }) {
+  const isMobile = useMediaQuery("(max-width: 600px)");
+
   return (
     <Modal
       opened={opened}
@@ -589,15 +639,17 @@ function SentModal({
       <Flex
         direction="column"
         align="center"
-        style={{ padding: "48px 24px 44px" }}
+        style={{
+          padding: isMobile ? "34px 18px 30px" : "48px 24px 44px",
+        }}
       >
-        <MdOutlineVerified color={C.brown} size={72} />
+        <MdOutlineVerified color={C.brown} size={isMobile ? 58 : 72} />
 
         <Text
           c="#1A1A1A"
           ta="center"
-          size="20px"
-          style={{ marginTop: 32, lineHeight: 1.3 }}
+          size={isMobile ? "17px" : "20px"}
+          style={{ marginTop: isMobile ? 22 : 32, lineHeight: 1.3 }}
         >
           Notification has been sent successfully
         </Text>
@@ -612,13 +664,14 @@ function SentModal({
           className="action"
           onClick={onOkay}
           style={{
-            marginTop: 36,
-            width: 170,
-            height: 50,
+            marginTop: isMobile ? 26 : 36,
+            width: isMobile ? "100%" : 170,
+            maxWidth: 220,
+            height: 46,
             borderRadius: 6,
             background: C.brown,
             color: C.white,
-            fontSize: 17,
+            fontSize: 16,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -640,8 +693,6 @@ export default function Notifications() {
   const [view, setView] = useState<View>("list");
   const [sentOpen, setSentOpen] = useState<boolean>(false);
   const [sentCount, setSentCount] = useState<number | null>(null);
-
-  // Login karne wale ka role (ADMIN / AUTHOR / READER). Jab tak pata na chale null.
   const [role, setRole] = useState<string | null>(null);
 
   useEffect(() => {
@@ -655,8 +706,6 @@ export default function Notifications() {
 
   const isAdmin = role === "ADMIN";
 
-  // popup mein "Okay" dabane par popup band ho, aur wapas list par jao
-  // (list dobara khulti hai, is liye naya data khud mangwa leti hai)
   const handleOkay = () => {
     setSentOpen(false);
     setView("list");
@@ -677,7 +726,6 @@ export default function Notifications() {
         .np-option[data-combobox-selected="true"] { background: #45413D !important; }
       `}</style>
 
-      {/* Send form sirf admin ke liye. Doosre roles hamesha list hi dekhte hain */}
       {view === "send" && isAdmin ? (
         <SendForm
           onCancel={() => setView("list")}

@@ -8,6 +8,7 @@ import {
   TextInput,
   UnstyledButton,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { FaPen, FaCamera } from "react-icons/fa";
 import { MdOutlineVerified } from "react-icons/md";
 
@@ -24,9 +25,9 @@ import {
 } from "../api";
 
 /**
- * SIZING
- * One "u" = 1 Figma pixel, scaled so the frame fits the screen height.
- * Sidebar, header, logo, search and profile (top-right) come from ReaderLayout.
+- SIZING
+- One "u" = 1 Figma pixel, scaled so the frame fits the screen height.
+- Sidebar, header, logo, search and profile (top-right) come from ReaderLayout.
  */
 const u = (n: number): string => `calc(var(--u) * ${n})`;
 const uMin = (n: number, min: number): string =>
@@ -103,6 +104,9 @@ const splitName = (full: string) => {
 };
 
 export default function Profile() {
+  const isStacked = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
+
   const navigate = useNavigate();
   const [form, setForm] = useState<Record<string, string>>(emptyForm);
   const [submitted, setSubmitted] = useState<boolean>(false);
@@ -303,6 +307,12 @@ export default function Profile() {
     navigate("/", { replace: true });
   };
 
+  const avatarSize = isMobile ? "72px" : isStacked ? "84px" : u(101);
+  const badgeSize = isMobile ? "22px" : u(24);
+  const editBtnSize = isMobile ? "34px" : u(38);
+  const inputHeight = isMobile ? "42px" : isStacked ? "46px" : u(56);
+  const btnHeight = isMobile ? "40px" : isStacked ? "44px" : u(49);
+
   return (
     <ReaderLayout title="Profile" activePage="profile">
       <style>{`
@@ -319,62 +329,148 @@ export default function Profile() {
           display: "flex",
           flexDirection: "column",
           fontFamily: FONT,
+          overflowY: isStacked ? "auto" : "visible",
+          overflowX: "hidden",
+          minWidth: 0,
         }}
       >
         {/* ================= SCREEN 1: PROFILE FORM ================= */}
         <Box
           bg={C.panel}
           style={{
-            position: "relative",
-            height: u(637),
+            position: isStacked ? "static" : "relative",
+            height: isStacked ? "auto" : u(637),
             flexShrink: 0,
-            borderRadius: u(18),
-            overflow: "hidden",
+            borderRadius: isMobile ? 16 : u(18),
+            overflow: isStacked ? "visible" : "hidden",
+            padding: isMobile
+              ? "16px 14px 20px"
+              : isStacked
+                ? "24px 22px 28px"
+                : 0,
+            boxSizing: "border-box",
+            minWidth: 0,
           }}
         >
-          {/* avatar 101 x 101 with the small camera badge */}
-          <Box
-            style={{
-              position: "absolute",
-              top: u(40),
-              left: u(41),
-              width: u(101),
-              height: u(101),
-            }}
+          {/* Top bar: avatar + name/email + edit button */}
+          <Flex
+            align="center"
+            justify="space-between"
+            gap={12}
+            style={
+              isStacked
+                ? undefined
+                : {
+                    position: "absolute",
+                    top: u(40),
+                    left: u(41),
+                    right: u(42),
+                  }
+            }
           >
-            {preview || avatarSrc ? (
-              <img
-                src={preview || avatarSrc || ""}
-                alt={profileInfo.name}
-                style={{ ...circleImg("100%"), opacity: uploading ? 0.6 : 1 }}
-              />
-            ) : (
+            <Flex
+              align="center"
+              gap={isMobile ? 12 : u(29)}
+              style={{ minWidth: 0 }}
+            >
               <Box
                 style={{
-                  ...circleImg("100%"),
-                  background: C.active,
-                  color: C.cream,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: u(36),
-                  fontWeight: 700,
+                  position: "relative",
+                  width: avatarSize,
+                  height: avatarSize,
+                  flexShrink: 0,
                 }}
               >
-                {initialsOf(profileInfo.name)}
+                {preview || avatarSrc ? (
+                  <img
+                    src={preview || avatarSrc || ""}
+                    alt={profileInfo.name}
+                    style={{
+                      ...circleImg("100%"),
+                      opacity: uploading ? 0.6 : 1,
+                    }}
+                  />
+                ) : (
+                  <Box
+                    style={{
+                      ...circleImg("100%"),
+                      background: C.active,
+                      color: C.cream,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: isMobile ? "24px" : u(36),
+                      fontWeight: 700,
+                    }}
+                  >
+                    {initialsOf(profileInfo.name)}
+                  </Box>
+                )}
+
+                <UnstyledButton
+                  aria-label="Change photo"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={uploading}
+                  style={{
+                    cursor: "pointer",
+                    position: "absolute",
+                    right: -2,
+                    bottom: 2,
+                    width: badgeSize,
+                    height: badgeSize,
+                    borderRadius: "50%",
+                    background: C.active,
+                    color: C.cream,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ico icon={FaCamera} n={11} min={8} />
+                </UnstyledButton>
+
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleAvatarPick}
+                  style={{ display: "none" }}
+                />
               </Box>
-            )}
+
+              <Box style={{ minWidth: 0 }}>
+                <Text
+                  c={C.white}
+                  fw={600}
+                  truncate
+                  style={{
+                    fontSize: isMobile ? "17px" : uMin(26, 14),
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {profileInfo.name}
+                </Text>
+                <Text
+                  c={C.white}
+                  truncate
+                  style={{
+                    fontSize: isMobile ? "12px" : uMin(17, 11),
+                    lineHeight: 1.3,
+                    marginTop: isMobile ? 4 : u(8),
+                  }}
+                >
+                  {profileInfo.email}
+                </Text>
+              </Box>
+            </Flex>
+
             <UnstyledButton
-              aria-label="Change photo"
-              onClick={() => fileRef.current?.click()}
-              disabled={uploading}
+              aria-label="Edit profile"
+              className="action"
               style={{
-                cursor: "pointer",
-                position: "absolute",
-                right: u(-2),
-                bottom: u(2),
-                width: u(24),
-                height: u(24),
+                width: editBtnSize,
+                height: editBtnSize,
+                flexShrink: 0,
                 borderRadius: "50%",
                 background: C.active,
                 color: C.cream,
@@ -383,79 +479,42 @@ export default function Profile() {
                 justifyContent: "center",
               }}
             >
-              <Ico icon={FaCamera} n={11} min={7} />
+              <Ico icon={FaPen} n={15} min={10} />
             </UnstyledButton>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={handleAvatarPick}
-              style={{ display: "none" }}
-            />
-          </Box>
-
-          {/* name + email */}
-          <Box style={{ position: "absolute", top: u(65), left: u(171) }}>
-            <Text
-              c={C.white}
-              fw={600}
-              style={{ fontSize: uMin(26, 14), lineHeight: 1 }}
-            >
-              {profileInfo.name}
-            </Text>
-            <Text
-              c={C.white}
-              style={{
-                fontSize: uMin(17, 10),
-                lineHeight: 1,
-                marginTop: u(11),
-              }}
-            >
-              {profileInfo.email}
-            </Text>
-          </Box>
-
-          {/* edit button (38 round) */}
-          <UnstyledButton
-            aria-label="Edit profile"
-            className="action"
-            style={{
-              position: "absolute",
-              top: u(71),
-              right: u(42),
-              width: u(38),
-              height: u(38),
-              borderRadius: "50%",
-              background: C.active,
-              color: C.cream,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Ico icon={FaPen} n={15} min={9} />
-          </UnstyledButton>
+          </Flex>
 
           {/* row 1: Full Name | Email Address */}
           <Box
-            style={{
-              position: "absolute",
-              top: u(183),
-              left: u(41),
-              right: u(55),
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: u(25),
-            }}
+            style={
+              isStacked
+                ? {
+                    marginTop: 22,
+                    display: "grid",
+                    gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+                    gap: isMobile ? 14 : 18,
+                  }
+                : {
+                    position: "absolute",
+                    top: u(183),
+                    left: u(41),
+                    right: u(55),
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: u(25),
+                  }
+            }
           >
             {[
               { key: "fullName", label: "Full Name", type: "text" },
               { key: "email", label: "Email Address", type: "email" },
             ].map((f) => (
-              <Box key={f.key}>
+              <Box key={f.key} style={{ minWidth: 0 }}>
                 <Text
                   c={C.white}
-                  style={{ fontSize: uMin(17, 10), lineHeight: 1 }}
+                  style={{
+                    fontSize: isMobile ? "13px" : uMin(17, 11),
+                    lineHeight: 1.2,
+                  }}
                 >
                   {f.label}
                 </Text>
@@ -465,16 +524,17 @@ export default function Profile() {
                   value={form[f.key]}
                   onChange={(e) => setField(f.key, e.currentTarget.value)}
                   styles={{
-                    root: { marginTop: u(17) },
+                    root: { marginTop: isMobile ? 8 : u(17) },
                     input: {
-                      height: u(56),
+                      height: inputHeight,
                       minHeight: 0,
                       background: C.bg,
                       border: hasError(f.key) ? "1px solid #E65A5A" : "none",
-                      borderRadius: u(3),
+                      borderRadius: isMobile ? 6 : u(3),
                       color: "#FFFFFF",
-                      fontSize: uMin(17, 11),
-                      paddingLeft: u(20),
+                      fontSize: isMobile ? "13px" : uMin(17, 12),
+                      paddingLeft: isMobile ? 14 : u(20),
+                      paddingRight: isMobile ? 14 : u(20),
                     },
                   }}
                 />
@@ -486,38 +546,58 @@ export default function Profile() {
           <Text
             c={C.white}
             fw={700}
-            style={{
-              position: "absolute",
-              top: u(302),
-              left: u(41),
-              fontSize: uMin(21, 11),
-              lineHeight: 1,
-            }}
+            style={
+              isStacked
+                ? {
+                    marginTop: isMobile ? 22 : 24,
+                    fontSize: isMobile ? "16px" : uMin(21, 13),
+                    lineHeight: 1.2,
+                  }
+                : {
+                    position: "absolute",
+                    top: u(302),
+                    left: u(41),
+                    fontSize: uMin(21, 12),
+                    lineHeight: 1,
+                  }
+            }
           >
             Change Password
           </Text>
 
-          {/* row 2: Old | New | Confirm password (3 equal columns) */}
+          {/* row 2: Old | New | Confirm password */}
           <Box
-            style={{
-              position: "absolute",
-              top: u(351),
-              left: u(41),
-              right: u(55),
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr 1fr",
-              gap: u(24),
-            }}
+            style={
+              isStacked
+                ? {
+                    marginTop: 14,
+                    display: "grid",
+                    gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)",
+                    gap: isMobile ? 14 : 18,
+                  }
+                : {
+                    position: "absolute",
+                    top: u(351),
+                    left: u(41),
+                    right: u(55),
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr 1fr",
+                    gap: u(24),
+                  }
+            }
           >
             {[
               { key: "oldPassword", label: "Old Password" },
               { key: "newPassword", label: "New Password" },
               { key: "confirmPassword", label: "Confirm Password" },
             ].map((f) => (
-              <Box key={f.key}>
+              <Box key={f.key} style={{ minWidth: 0 }}>
                 <Text
                   c={C.white}
-                  style={{ fontSize: uMin(17, 10), lineHeight: 1 }}
+                  style={{
+                    fontSize: isMobile ? "13px" : uMin(17, 11),
+                    lineHeight: 1.2,
+                  }}
                 >
                   {f.label}
                 </Text>
@@ -527,16 +607,17 @@ export default function Profile() {
                   value={form[f.key]}
                   onChange={(e) => setField(f.key, e.currentTarget.value)}
                   styles={{
-                    root: { marginTop: u(17) },
+                    root: { marginTop: isMobile ? 8 : u(17) },
                     input: {
-                      height: u(56),
+                      height: inputHeight,
                       minHeight: 0,
                       background: C.bg,
                       border: hasError(f.key) ? "1px solid #E65A5A" : "none",
-                      borderRadius: u(3),
+                      borderRadius: isMobile ? 6 : u(3),
                       color: "#FFFFFF",
-                      fontSize: uMin(17, 11),
-                      paddingLeft: u(20),
+                      fontSize: isMobile ? "13px" : uMin(17, 12),
+                      paddingLeft: isMobile ? 14 : u(20),
+                      paddingRight: isMobile ? 14 : u(20),
                     },
                   }}
                 />
@@ -544,34 +625,43 @@ export default function Profile() {
             ))}
           </Box>
 
-          {/* buttons: 252 x 49 */}
+          {/* buttons */}
           <Flex
-            style={{
-              position: "absolute",
-              top: u(516),
-              left: u(41),
-              gap: u(23),
-            }}
+            direction={isMobile ? "column" : "row"}
+            style={
+              isStacked
+                ? {
+                    marginTop: isMobile ? 22 : 28,
+                    gap: isMobile ? 12 : 18,
+                  }
+                : {
+                    position: "absolute",
+                    top: u(516),
+                    left: u(41),
+                    gap: u(23),
+                  }
+            }
           >
             <UnstyledButton
               className="action"
               onClick={handleUpdate}
               disabled={loading}
               style={{
-                width: u(252),
-                height: u(49),
-                borderRadius: u(9),
+                width: isMobile ? "100%" : isStacked ? 210 : u(252),
+                height: btnHeight,
+                borderRadius: isMobile ? 8 : u(9),
                 background: C.brown,
                 color: C.white,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 opacity: loading ? 0.6 : 1,
+                flexShrink: 0,
               }}
             >
               <Text
                 style={{
-                  fontSize: uMin(18, 11),
+                  fontSize: isMobile ? "14px" : uMin(18, 12),
                   lineHeight: 1,
                   fontWeight: 500,
                   whiteSpace: "nowrap",
@@ -585,19 +675,20 @@ export default function Profile() {
               className="action"
               onClick={handleCancel}
               style={{
-                width: u(252),
-                height: u(49),
-                borderRadius: u(9),
+                width: isMobile ? "100%" : isStacked ? 210 : u(252),
+                height: btnHeight,
+                borderRadius: isMobile ? 8 : u(9),
                 background: C.bg,
                 color: C.white,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
               }}
             >
               <Text
                 style={{
-                  fontSize: uMin(18, 11),
+                  fontSize: isMobile ? "14px" : uMin(18, 12),
                   lineHeight: 1,
                   fontWeight: 500,
                   whiteSpace: "nowrap",
@@ -612,13 +703,21 @@ export default function Profile() {
           {errorMsg && (
             <Text
               c="red.4"
-              style={{
-                position: "absolute",
-                top: u(580),
-                left: u(41),
-                right: u(55),
-                fontSize: uMin(15, 10),
-              }}
+              style={
+                isStacked
+                  ? {
+                      marginTop: 12,
+                      fontSize: isMobile ? "12px" : uMin(15, 11),
+                      wordBreak: "break-word",
+                    }
+                  : {
+                      position: "absolute",
+                      top: u(580),
+                      left: u(41),
+                      right: u(55),
+                      fontSize: uMin(15, 11),
+                    }
+              }
             >
               {errorMsg}
             </Text>
@@ -640,10 +739,10 @@ export default function Profile() {
             background: C.cream,
             width: u(690),
             maxWidth: "92vw",
-            minWidth: 300,
+            minWidth: 290,
             flex: "0 0 auto",
-            minHeight: u(515),
-            borderRadius: u(16),
+            minHeight: isStacked ? "auto" : u(515),
+            borderRadius: isMobile ? 14 : u(16),
             fontFamily: FONT,
           },
         }}
@@ -651,17 +750,21 @@ export default function Profile() {
         <Flex
           direction="column"
           align="center"
-          style={{ height: u(515), paddingTop: u(91) }}
+          style={
+            isStacked
+              ? { padding: isMobile ? "28px 18px 26px" : "40px 24px 36px" }
+              : { height: u(515), paddingTop: u(91) }
+          }
         >
-          <Ico icon={MdOutlineVerified} n={75} min={40} color={C.brown} />
+          <Ico icon={MdOutlineVerified} n={75} min={42} color={C.brown} />
 
           <Text
             c="#1A1A1A"
             ta="center"
             style={{
-              marginTop: u(48),
+              marginTop: isMobile ? 20 : u(48),
               fontFamily: FONT,
-              fontSize: uMin(28, 14),
+              fontSize: isMobile ? "16px" : uMin(28, 15),
               fontWeight: 400,
               lineHeight: 1.5,
             }}
@@ -675,14 +778,15 @@ export default function Profile() {
             className="action"
             onClick={handleOkay}
             style={{
-              marginTop: u(66),
-              width: u(199),
-              height: u(60),
+              marginTop: isMobile ? 24 : u(66),
+              width: isMobile ? "100%" : isStacked ? 180 : u(199),
+              maxWidth: 220,
+              height: isMobile ? 44 : isStacked ? 48 : u(60),
               borderRadius: u(6),
               background: C.brown,
               color: C.white,
               fontFamily: FONT,
-              fontSize: uMin(22, 12),
+              fontSize: isMobile ? "15px" : uMin(22, 13),
               display: "flex",
               alignItems: "center",
               justifyContent: "center",

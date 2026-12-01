@@ -12,6 +12,7 @@ import {
   Overlay,
   UnstyledButton,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 
 import { MdSearch } from "react-icons/md";
 import { FaTrashAlt, FaPen } from "react-icons/fa";
@@ -49,6 +50,9 @@ const toFaq = (f: ApiFaq): FAQ => ({
 });
 
 export default function FAQsManagement() {
+  const isCompact = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
+
   // sirf admin ko add / edit / delete dikhna chahiye
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -291,35 +295,46 @@ export default function FAQsManagement() {
           <Box
             style={{
               backgroundColor: dark,
-              borderRadius: "20px",
+              borderRadius: isMobile ? 16 : 20,
               flex: 1,
               minHeight: 0,
-              padding: "20px",
+              padding: isMobile ? 12 : 20,
               boxSizing: "border-box",
               overflow: "hidden",
               display: "flex",
               flexDirection: "column",
+              minWidth: 0,
             }}
           >
             <Flex
+              direction={isCompact ? "column" : "row"}
               justify="space-between"
-              align="center"
-              mb={8}
+              align={isCompact ? "stretch" : "center"}
+              gap={isMobile ? 10 : 12}
+              mb={isMobile ? 10 : 8}
               style={{ flexShrink: 0 }}
             >
-              <Text size="22px" fw={700} c={cream}>
+              <Text size={isMobile ? "19px" : "22px"} fw={700} c={cream}>
                 All FAQs
               </Text>
 
-              <Group gap={14} wrap="nowrap">
+              <Group
+                gap={isMobile ? 8 : 14}
+                wrap={isMobile ? "wrap" : "nowrap"}
+                style={{ width: isCompact ? "100%" : "auto" }}
+              >
                 <TextInput
                   placeholder="Search"
                   value={search}
                   onChange={(event) => setSearch(event.currentTarget.value)}
                   leftSection={<MdSearch size={17} color="#E0E0E0" />}
                   styles={{
+                    root: {
+                      flex: isMobile ? "1 1 100%" : undefined,
+                      width: isMobile ? "100%" : isCompact ? 190 : 220,
+                    },
                     input: {
-                      width: "220px",
+                      width: "100%",
                       height: "34px",
                       minHeight: "34px",
                       backgroundColor: "#383838",
@@ -336,12 +351,15 @@ export default function FAQsManagement() {
                   <UnstyledButton
                     onClick={openAddForm}
                     style={{
+                      width: isMobile ? "100%" : undefined,
                       height: "34px",
                       padding: "0 22px",
                       backgroundColor: brown,
                       borderRadius: "20px",
                       display: "flex",
                       alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
                     }}
                   >
                     <Text size="12px" fw={500} c={cream}>
@@ -353,7 +371,7 @@ export default function FAQsManagement() {
             </Flex>
 
             {errorMsg && (
-              <Text c="red.4" size="xs" mb={8}>
+              <Text c="red.4" size="xs" mb={8} style={{ flexShrink: 0 }}>
                 {errorMsg}
               </Text>
             )}
@@ -372,19 +390,64 @@ export default function FAQsManagement() {
                   key={faq.id}
                   style={{
                     position: "relative",
-                    padding: isAdmin ? "10px 110px 12px 0" : "10px 0 12px 0",
+                    padding: isMobile
+                      ? "12px 0"
+                      : isAdmin
+                        ? "10px 110px 12px 0"
+                        : "10px 0 12px 0",
                     borderBottom: "1px solid rgba(255,255,255,0.14)",
                     boxSizing: "border-box",
                     flexShrink: 0,
+                    minWidth: 0,
                   }}
                 >
-                  <Text
-                    fw={600}
-                    c={cream}
-                    style={{ fontSize: 17, lineHeight: 1.4, marginBottom: 6 }}
+                  <Flex
+                    direction={isMobile ? "column" : "row"}
+                    align={isMobile ? "flex-start" : "center"}
+                    justify="space-between"
+                    gap={isMobile ? 8 : 12}
+                    style={{ marginBottom: 6 }}
                   >
-                    {(currentPage - 1) * pageSize + index + 1}. {faq.question}
-                  </Text>
+                    <Text
+                      fw={600}
+                      c={cream}
+                      style={{
+                        fontSize: isMobile ? 15 : 17,
+                        lineHeight: 1.35,
+                        wordBreak: "break-word",
+                        flex: 1,
+                        minWidth: 0,
+                      }}
+                    >
+                      {(currentPage - 1) * pageSize + index + 1}. {faq.question}
+                    </Text>
+
+                    {isAdmin && isMobile && (
+                      <Group gap={8} wrap="nowrap">
+                        <ActionIcon
+                          variant="transparent"
+                          radius="xl"
+                          size={26}
+                          aria-label="Delete FAQ"
+                          onClick={() => handleDelete(faq.id)}
+                          styles={iconBtnStyles}
+                        >
+                          <FaTrashAlt size={10} />
+                        </ActionIcon>
+
+                        <ActionIcon
+                          variant="transparent"
+                          radius="xl"
+                          size={26}
+                          aria-label="Edit FAQ"
+                          onClick={() => openEditForm(faq)}
+                          styles={iconBtnStyles}
+                        >
+                          <FaPen size={10} />
+                        </ActionIcon>
+                      </Group>
+                    )}
+                  </Flex>
 
                   <Text
                     c="#C9C5BE"
@@ -398,7 +461,7 @@ export default function FAQsManagement() {
                     {faq.answer}
                   </Text>
 
-                  {isAdmin && (
+                  {isAdmin && !isMobile && (
                     <Group
                       gap={8}
                       wrap="nowrap"
@@ -457,16 +520,18 @@ export default function FAQsManagement() {
           style={{
             width: "100%",
             backgroundColor: dark,
-            borderRadius: "20px",
-            padding: "22px 20px 26px 20px",
+            borderRadius: isMobile ? 16 : 20,
+            padding: isMobile ? "16px 14px 20px" : "22px 20px 26px 20px",
             boxSizing: "border-box",
+            overflowY: "auto",
+            minWidth: 0,
           }}
         >
-          <Text size="20px" fw={700} c={cream} mb={16}>
+          <Text size={isMobile ? "18px" : "20px"} fw={700} c={cream} mb={16}>
             Frequently Asked Questions
           </Text>
 
-          <Text size="15px" c={cream} mb={10}>
+          <Text size={isMobile ? "14px" : "15px"} c={cream} mb={10}>
             Question Title
           </Text>
 
@@ -478,7 +543,7 @@ export default function FAQsManagement() {
             mb={18}
           />
 
-          <Text size="15px" c={cream} mb={10}>
+          <Text size={isMobile ? "14px" : "15px"} c={cream} mb={10}>
             Answer
           </Text>
 
@@ -513,9 +578,14 @@ export default function FAQsManagement() {
             </Text>
           )}
 
-          <Group gap={16} mt={showError || errorMsg ? 36 : 60} align="center">
+          <Group
+            gap={isMobile ? 12 : 16}
+            mt={isMobile ? 24 : showError || errorMsg ? 36 : 60}
+            align="center"
+            style={{ flexDirection: isMobile ? "column" : "row" }}
+          >
             <Button
-              w={180}
+              w={isMobile ? "100%" : 180}
               h={36}
               radius={6}
               color="#81401F"
@@ -529,7 +599,7 @@ export default function FAQsManagement() {
             </Button>
 
             <Button
-              w={180}
+              w={isMobile ? "100%" : 180}
               h={36}
               radius={6}
               color="#2B2B2B"
@@ -570,7 +640,7 @@ export default function FAQsManagement() {
               width: "400px",
               maxWidth: "100%",
               minHeight: "250px",
-              padding: "32px 28px",
+              padding: isMobile ? "26px 18px" : "32px 28px",
               boxSizing: "border-box",
               backgroundColor: popupBg,
               borderRadius: "16px",
@@ -584,14 +654,20 @@ export default function FAQsManagement() {
           >
             <HiOutlineBadgeCheck size={46} color={brown} />
 
-            <Text size="16px" fw={500} c="#3A2A20" mb={26}>
+            <Text
+              size={isMobile ? "15px" : "16px"}
+              fw={500}
+              c="#3A2A20"
+              mb={26}
+            >
               {isEditing
                 ? "FAQs has been updated successfully"
                 : "FAQs has been added successfully"}
             </Text>
 
             <Button
-              w={110}
+              w={isMobile ? "100%" : 110}
+              maw={200}
               h={34}
               radius={6}
               color="#81401F"

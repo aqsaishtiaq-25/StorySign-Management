@@ -16,6 +16,7 @@ import {
   TextInput,
   UnstyledButton,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import type { IconType } from "react-icons";
 import {
   FaSearch,
@@ -108,7 +109,7 @@ const FILTER_ITEMS: { value: StatusFilterValue; label: string }[] = [
 ];
 
 const modalStyles = {
-  content: { background: C.panel, borderRadius: 16 },
+  content: { background: C.panel, borderRadius: 16, maxWidth: "94vw" },
   header: { background: C.panel },
   title: { color: C.cream, fontSize: 20, fontWeight: 600 },
   close: { color: C.cream },
@@ -166,27 +167,33 @@ function formatDate(iso: string) {
 
 /* ---------------- chhote reusable components ---------------- */
 
-function StatCard({ label, value, icon: Icon }: StatItem) {
+function StatCard({
+  label,
+  value,
+  icon: Icon,
+  isMobile = false,
+}: StatItem & { isMobile?: boolean }) {
   return (
     <Box
       style={{
         backgroundColor: C.cream,
-        borderRadius: "14px",
-        padding: "12px 14px",
+        borderRadius: 14,
+        padding: isMobile ? "10px 12px" : "12px 14px",
+        minWidth: 0,
       }}
     >
-      <Group justify="space-between" align="flex-start">
-        <Box>
-          <Text size="12px" c={C.number} fw={600}>
+      <Group justify="space-between" align="flex-start" gap={6} wrap="nowrap">
+        <Box style={{ minWidth: 0 }}>
+          <Text size="12px" c={C.number} fw={600} truncate>
             {label}
           </Text>
 
-          <Text size="22px" fw={800} c={C.number} mt={2}>
+          <Text size={isMobile ? "18px" : "22px"} fw={800} c={C.number} mt={2}>
             {value}
           </Text>
         </Box>
 
-        <Icon size={18} color={C.number} />
+        <Icon size={18} color={C.number} style={{ flexShrink: 0 }} />
       </Group>
     </Box>
   );
@@ -206,8 +213,9 @@ function StatusBadge({ status }: { status: QueryStatus }) {
         border: `1px solid ${s.border}`,
         background: s.bg,
         color: s.color,
-        fontSize: 13,
+        fontSize: 12,
         lineHeight: 1,
+        whiteSpace: "nowrap",
       }}
     >
       {status}
@@ -266,6 +274,7 @@ function QueryDetailModal({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const isMobile = useMediaQuery("(max-width: 600px)");
   const [item, setItem] = useState<ApiSupportQuery | null>(null);
   const [status, setStatus] = useState<string | null>("PENDING");
   const [reply, setReply] = useState("");
@@ -349,7 +358,12 @@ function QueryDetailModal({
         </Flex>
       ) : (
         <Flex direction="column" gap={14}>
-          <Flex align="center" justify="space-between">
+          <Flex
+            direction={isMobile ? "column" : "row"}
+            align={isMobile ? "flex-start" : "center"}
+            justify="space-between"
+            gap={8}
+          >
             <Text size="sm" c={C.muted}>
               From:{" "}
               <Text span c={C.white}>
@@ -373,7 +387,7 @@ function QueryDetailModal({
               size="14px"
               c={C.white}
               mt={6}
-              style={{ whiteSpace: "pre-wrap" }}
+              style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}
             >
               {item.message}
             </Text>
@@ -414,11 +428,17 @@ function QueryDetailModal({
             </Text>
           )}
 
-          <Flex justify="space-between" mt={4}>
+          <Flex
+            direction={isMobile ? "column-reverse" : "row"}
+            justify="space-between"
+            gap={10}
+            mt={4}
+          >
             <Button
               variant="outline"
               color="red"
               radius="xl"
+              fullWidth={Boolean(isMobile)}
               onClick={handleDelete}
               disabled={saving}
             >
@@ -426,6 +446,7 @@ function QueryDetailModal({
             </Button>
             <Button
               radius="xl"
+              fullWidth={Boolean(isMobile)}
               onClick={handleSave}
               loading={saving}
               styles={{ root: { background: C.active, color: "#FFFFFF" } }}
@@ -442,6 +463,9 @@ function QueryDetailModal({
 /* ---------------- admin screen ---------------- */
 
 function AdminQueries() {
+  const isCompact = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
+
   const [stats, setStats] = useState<SupportQueryStats | null>(null);
   const [rows, setRows] = useState<QueryRow[]>([]);
   const [totalPages, setTotalPages] = useState<number>(1);
@@ -595,34 +619,58 @@ function AdminQueries() {
         style={{
           flex: 1,
           minHeight: 0,
-          padding: "20px",
-          borderRadius: 20,
+          padding: isMobile ? "12px" : "20px",
+          borderRadius: isMobile ? 16 : 20,
           display: "flex",
           flexDirection: "column",
-          gap: "16px",
+          gap: isMobile ? "12px" : "16px",
           overflow: "hidden",
           boxSizing: "border-box",
+          minWidth: 0,
         }}
       >
-        <SimpleGrid cols={4} spacing="md" style={{ flexShrink: 0 }}>
+        <SimpleGrid
+          cols={{ base: 1, xs: 2, md: 4 }}
+          spacing={isMobile ? "xs" : "md"}
+          style={{ flexShrink: 0 }}
+        >
           {statItems.map((item) => (
-            <StatCard key={item.label} {...item} />
+            <StatCard key={item.label} {...item} isMobile={Boolean(isMobile)} />
           ))}
         </SimpleGrid>
 
-        <Flex align="center" justify="space-between" style={{ flexShrink: 0 }}>
-          <Text size="26px" fw={600} c={C.cream} style={{ lineHeight: 1 }}>
+        <Flex
+          direction={isCompact ? "column" : "row"}
+          align={isCompact ? "stretch" : "center"}
+          justify="space-between"
+          gap={isMobile ? 10 : 14}
+          style={{ flexShrink: 0 }}
+        >
+          <Text
+            size={isMobile ? "20px" : "26px"}
+            fw={600}
+            c={C.cream}
+            style={{ lineHeight: 1.15 }}
+          >
             All Queries
           </Text>
 
-          <Flex align="center" gap={18}>
+          <Flex
+            direction={isMobile ? "column" : "row"}
+            align={isMobile ? "stretch" : "center"}
+            wrap="wrap"
+            gap={isMobile ? 10 : 14}
+          >
             <TextInput
               placeholder="Search"
               value={search}
               onChange={(e) => setSearch(e.currentTarget.value)}
               leftSection={<FaSearch size={13} color={C.cream} />}
               styles={{
-                root: { width: 260 },
+                root: {
+                  width: isMobile ? "100%" : isCompact ? 210 : 260,
+                  flex: isMobile ? "1 1 100%" : undefined,
+                },
                 input: {
                   height: 38,
                   background: C.field,
@@ -640,6 +688,7 @@ function AdminQueries() {
                 <UnstyledButton
                   className="action"
                   style={{
+                    width: isMobile ? "100%" : undefined,
                     minWidth: 108,
                     padding: "0 14px",
                     height: 38,
@@ -650,6 +699,7 @@ function AdminQueries() {
                     alignItems: "center",
                     justifyContent: "center",
                     gap: 8,
+                    flexShrink: 0,
                   }}
                 >
                   <FaFilter size={12} />
@@ -686,7 +736,13 @@ function AdminQueries() {
 
         <Box
           className="hide-scrollbar"
-          style={{ flex: 1, minHeight: 0, overflow: "auto" }}
+          style={{
+            flex: 1,
+            minHeight: 0,
+            overflowX: "auto",
+            overflowY: "auto",
+            width: "100%",
+          }}
         >
           {loading ? (
             <Flex justify="center" py="xl">
@@ -699,19 +755,19 @@ function AdminQueries() {
           ) : (
             <Table
               verticalSpacing={0}
-              horizontalSpacing={0}
+              horizontalSpacing={isMobile ? "xs" : 0}
               styles={{
                 table: {
                   width: "100%",
-                  minWidth: 560,
-                  tableLayout: "fixed",
+                  minWidth: isMobile ? 520 : 560,
+                  tableLayout: isMobile ? "auto" : "fixed",
                   borderCollapse: "collapse",
                 },
                 th: {
                   height: 38,
-                  padding: 0,
+                  padding: isMobile ? "0 8px" : 0,
                   color: C.cream,
-                  fontSize: 18,
+                  fontSize: isMobile ? 14 : 18,
                   fontWeight: 600,
                   whiteSpace: "nowrap",
                   textAlign: "left",
@@ -719,7 +775,7 @@ function AdminQueries() {
                 },
                 td: {
                   height: 66,
-                  padding: 0,
+                  padding: isMobile ? "0 8px" : 0,
                   verticalAlign: "middle",
                   borderTop: "none",
                   borderBottom: `1px solid ${C.border}`,
@@ -728,11 +784,13 @@ function AdminQueries() {
             >
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th w="26%">User Name</Table.Th>
-                  <Table.Th w="19%">Role</Table.Th>
-                  <Table.Th w="25%">Subject</Table.Th>
-                  <Table.Th w="19%">Status</Table.Th>
-                  <Table.Th w="11%">Action</Table.Th>
+                  <Table.Th w={isMobile ? undefined : "26%"}>
+                    User Name
+                  </Table.Th>
+                  <Table.Th w={isMobile ? undefined : "19%"}>Role</Table.Th>
+                  <Table.Th w={isMobile ? undefined : "25%"}>Subject</Table.Th>
+                  <Table.Th w={isMobile ? undefined : "19%"}>Status</Table.Th>
+                  <Table.Th w={isMobile ? undefined : "11%"}>Action</Table.Th>
                 </Table.Tr>
               </Table.Thead>
 
@@ -740,17 +798,21 @@ function AdminQueries() {
                 {rows.map((row) => (
                   <Table.Tr key={row.id}>
                     <Table.Td>
-                      <Flex align="center" gap={12}>
+                      <Flex align="center" gap={10}>
                         <UserAvatar
                           url={row.avatar}
                           name={row.name}
-                          size={38}
+                          size={isMobile ? 32 : 38}
                         />
 
                         <Text
-                          size="14px"
+                          size={isMobile ? "13px" : "14px"}
                           c={C.white}
-                          style={{ lineHeight: 1.2, maxWidth: 100 }}
+                          style={{
+                            lineHeight: 1.2,
+                            maxWidth: isMobile ? 130 : 100,
+                            wordBreak: "break-word",
+                          }}
                         >
                           {row.name}
                         </Text>
@@ -758,16 +820,25 @@ function AdminQueries() {
                     </Table.Td>
 
                     <Table.Td>
-                      <Text size="15px" c={C.muted}>
+                      <Text
+                        size={isMobile ? "13px" : "15px"}
+                        c={C.muted}
+                        style={{ whiteSpace: "nowrap" }}
+                      >
                         {row.role}
                       </Text>
                     </Table.Td>
 
                     <Table.Td>
                       <Text
-                        size="15px"
+                        size={isMobile ? "13px" : "15px"}
                         c={C.white}
-                        style={{ paddingRight: 12, lineHeight: 1.25 }}
+                        style={{
+                          paddingRight: 12,
+                          lineHeight: 1.25,
+                          maxWidth: isMobile ? 160 : undefined,
+                          wordBreak: "break-word",
+                        }}
                       >
                         {row.subject}
                       </Text>
@@ -827,6 +898,8 @@ function AdminQueries() {
 /* ---------------- reader / author screen ---------------- */
 
 function MyQueries() {
+  const isMobile = useMediaQuery("(max-width: 600px)");
+
   const [rows, setRows] = useState<ApiSupportQuery[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [page, setPage] = useState(1);
@@ -917,21 +990,34 @@ function MyQueries() {
         style={{
           flex: 1,
           minHeight: 0,
-          padding: "24px 28px 18px",
-          borderRadius: 20,
+          padding: isMobile ? "14px 12px" : "24px 28px 18px",
+          borderRadius: isMobile ? 16 : 20,
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
           boxSizing: "border-box",
+          minWidth: 0,
         }}
       >
-        <Flex align="center" justify="space-between" style={{ flexShrink: 0 }}>
-          <Text size="26px" fw={600} c={C.cream} style={{ lineHeight: 1 }}>
+        <Flex
+          direction={isMobile ? "column" : "row"}
+          align={isMobile ? "stretch" : "center"}
+          justify="space-between"
+          gap={10}
+          style={{ flexShrink: 0 }}
+        >
+          <Text
+            size={isMobile ? "20px" : "26px"}
+            fw={600}
+            c={C.cream}
+            style={{ lineHeight: 1.15 }}
+          >
             My Queries
           </Text>
 
           <Button
             radius="xl"
+            fullWidth={Boolean(isMobile)}
             leftSection={<FaPlus size={12} />}
             onClick={openCreate}
             styles={{
@@ -944,8 +1030,14 @@ function MyQueries() {
 
         <Box
           className="hide-scrollbar"
-          mt={18}
-          style={{ flex: 1, minHeight: 0, overflow: "auto" }}
+          mt={14}
+          style={{
+            flex: 1,
+            minHeight: 0,
+            overflowX: "auto",
+            overflowY: "auto",
+            width: "100%",
+          }}
         >
           {loading ? (
             <Flex justify="center" py="xl">
@@ -958,19 +1050,19 @@ function MyQueries() {
           ) : (
             <Table
               verticalSpacing={0}
-              horizontalSpacing={0}
+              horizontalSpacing={isMobile ? "xs" : 0}
               styles={{
                 table: {
                   width: "100%",
-                  minWidth: 560,
-                  tableLayout: "fixed",
+                  minWidth: isMobile ? 460 : 560,
+                  tableLayout: isMobile ? "auto" : "fixed",
                   borderCollapse: "collapse",
                 },
                 th: {
                   height: 38,
-                  padding: 0,
+                  padding: isMobile ? "0 8px" : 0,
                   color: C.cream,
-                  fontSize: 18,
+                  fontSize: isMobile ? 14 : 18,
                   fontWeight: 600,
                   whiteSpace: "nowrap",
                   textAlign: "left",
@@ -978,7 +1070,7 @@ function MyQueries() {
                 },
                 td: {
                   height: 66,
-                  padding: 0,
+                  padding: isMobile ? "0 8px" : 0,
                   verticalAlign: "middle",
                   borderTop: "none",
                   borderBottom: `1px solid ${C.border}`,
@@ -987,10 +1079,10 @@ function MyQueries() {
             >
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th w="38%">Subject</Table.Th>
-                  <Table.Th w="22%">Status</Table.Th>
-                  <Table.Th w="26%">Date</Table.Th>
-                  <Table.Th w="14%">Action</Table.Th>
+                  <Table.Th w={isMobile ? undefined : "38%"}>Subject</Table.Th>
+                  <Table.Th w={isMobile ? undefined : "22%"}>Status</Table.Th>
+                  <Table.Th w={isMobile ? undefined : "26%"}>Date</Table.Th>
+                  <Table.Th w={isMobile ? undefined : "14%"}>Action</Table.Th>
                 </Table.Tr>
               </Table.Thead>
 
@@ -999,9 +1091,13 @@ function MyQueries() {
                   <Table.Tr key={row.id}>
                     <Table.Td>
                       <Text
-                        size="15px"
+                        size={isMobile ? "13px" : "15px"}
                         c={C.white}
-                        style={{ paddingRight: 12, lineHeight: 1.25 }}
+                        style={{
+                          paddingRight: 12,
+                          lineHeight: 1.25,
+                          wordBreak: "break-word",
+                        }}
                       >
                         {row.subject}
                       </Text>
@@ -1012,7 +1108,11 @@ function MyQueries() {
                     </Table.Td>
 
                     <Table.Td>
-                      <Text size="15px" c={C.muted}>
+                      <Text
+                        size={isMobile ? "13px" : "15px"}
+                        c={C.muted}
+                        style={{ whiteSpace: "nowrap" }}
+                      >
                         {formatDate(row.createdAt)}
                       </Text>
                     </Table.Td>
@@ -1088,6 +1188,7 @@ function MyQueries() {
           <Flex justify="flex-end" mt={4}>
             <Button
               radius="xl"
+              fullWidth={Boolean(isMobile)}
               onClick={handleSend}
               loading={sending}
               styles={{ root: { background: C.active, color: "#FFFFFF" } }}
@@ -1109,7 +1210,7 @@ function MyQueries() {
       >
         {viewing && (
           <Flex direction="column" gap={14}>
-            <Flex align="center" justify="space-between">
+            <Flex align="center" justify="space-between" gap={8} wrap="wrap">
               <Text size="sm" c={C.muted}>
                 {formatDate(viewing.createdAt)}
               </Text>
@@ -1130,7 +1231,7 @@ function MyQueries() {
                 size="14px"
                 c={C.white}
                 mt={6}
-                style={{ whiteSpace: "pre-wrap" }}
+                style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}
               >
                 {viewing.message}
               </Text>
@@ -1150,7 +1251,7 @@ function MyQueries() {
                 size="14px"
                 c={viewing.adminReply ? C.white : C.muted}
                 mt={6}
-                style={{ whiteSpace: "pre-wrap" }}
+                style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}
               >
                 {viewing.adminReply || "No reply yet."}
               </Text>
@@ -1162,29 +1263,28 @@ function MyQueries() {
   );
 }
 
-/* ---------------- page: role ke hisaab se screen ---------------- */
-
-export default function Queries() {
-  const [role, setRole] = useState<string | null>(null);
+export default function SupportQueriesPage() {
+  const [role, setRole] = useState<string | null>(() => {
+    const saved = localStorage.getItem("role");
+    return saved ? saved.toUpperCase() : null;
+  });
 
   useEffect(() => {
     getMyProfile()
       .then((res: any) => {
-        const u = res?.data ?? res;
-        setRole(String(u?.role ?? "").toUpperCase());
+        const u = res?.data ?? res?.user ?? res;
+        if (u?.role) {
+          const r = String(u.role).toUpperCase();
+          localStorage.setItem("role", r);
+          setRole(r);
+        }
       })
-      .catch(() => setRole(""));
+      .catch(() => {});
   }, []);
 
-  if (role === null) {
-    return (
-      <ReaderLayout title="Query Management" activePage="queries">
-        <Flex justify="center" py="xl">
-          <Loader color={C.cream} size="sm" />
-        </Flex>
-      </ReaderLayout>
-    );
+  if (role === "ADMIN") {
+    return <AdminQueries />;
   }
 
-  return role === "ADMIN" ? <AdminQueries /> : <MyQueries />;
+  return <MyQueries />;
 }

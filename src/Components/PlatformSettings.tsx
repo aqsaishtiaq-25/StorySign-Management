@@ -1,14 +1,15 @@
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { Box, Flex, Text, TextInput, UnstyledButton } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { FaPen, FaCheck } from "react-icons/fa";
 
 import ReaderLayout from "./ReaderLayout";
 
 /**
- * SIZING
- * One "u" = 1 Figma pixel, scaled so the frame fits the screen height.
- * Sidebar, header, logo, search and profile come from ReaderLayout.
+- SIZING
+- One "u" = 1 Figma pixel, scaled so the frame fits the screen height.
+- Sidebar, header, logo, search and profile come from ReaderLayout.
  */
 const u = (n: number): string => `calc(var(--u) * ${n})`;
 const uMin = (n: number, min: number): string =>
@@ -57,6 +58,9 @@ const fields: { key: string; label: string }[] = [
 ];
 
 export default function PlatformSettings() {
+  const isStacked = useMediaQuery("(max-width: 900px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
+
   const [editing, setEditing] = useState<boolean>(false);
   const [values, setValues] = useState<Record<string, string>>({
     name: "Storysign",
@@ -88,29 +92,46 @@ export default function PlatformSettings() {
           display: "flex",
           flexDirection: "column",
           fontFamily: '"Nunito", Arial, sans-serif',
+          overflowY: isStacked ? "auto" : "visible",
+          overflowX: "hidden",
+          minWidth: 0,
         }}
       >
-        {/* PANEL: only as tall as its content (472 in Figma), not stretched */}
+        {/* PANEL: desktop par Figma height (472u), choti screen par auto height taake clip na ho */}
         <Box
           bg={C.panel}
           style={{
-            height: u(472),
+            height: isStacked ? "auto" : u(472),
             flexShrink: 0,
-            padding: `${u(40)} ${u(34)} 0 ${u(31)}`,
-            borderRadius: u(18),
-            overflow: "hidden",
+            padding: isMobile
+              ? "18px 14px 20px"
+              : isStacked
+                ? "24px 22px 26px"
+                : `${u(40)} ${u(34)} 0 ${u(31)}`,
+            borderRadius: isMobile ? 16 : u(18),
+            overflow: isStacked ? "visible" : "hidden",
+            boxSizing: "border-box",
+            minWidth: 0,
           }}
         >
           {/* title + edit button */}
           <Flex
             align="center"
             justify="space-between"
-            style={{ height: u(36) }}
+            gap={12}
+            style={{
+              height: isStacked ? "auto" : u(36),
+              minHeight: 36,
+            }}
           >
             <Text
               c={C.cream}
               fw={600}
-              style={{ fontSize: uMin(34, 17), lineHeight: 1 }}
+              style={{
+                fontSize: isMobile ? "18px" : uMin(34, 17),
+                lineHeight: 1.2,
+                wordBreak: "break-word",
+              }}
             >
               Configure platform settings
             </Text>
@@ -120,8 +141,9 @@ export default function PlatformSettings() {
               className="action"
               onClick={handleEditToggle}
               style={{
-                width: u(36),
-                height: u(36),
+                width: isMobile ? 36 : uMin(36, 32),
+                height: isMobile ? 36 : uMin(36, 32),
+                flexShrink: 0,
                 borderRadius: "50%",
                 background: C.active,
                 color: C.cream,
@@ -131,28 +153,46 @@ export default function PlatformSettings() {
               }}
             >
               {editing ? (
-                <Ico icon={FaCheck} n={15} min={9} />
+                <Ico icon={FaCheck} n={15} min={12} />
               ) : (
-                <Ico icon={FaPen} n={15} min={9} />
+                <Ico icon={FaPen} n={15} min={12} />
               )}
             </UnstyledButton>
           </Flex>
 
-          {/* 4 rows: label on the left, field on the right */}
-          <Box style={{ marginTop: u(26.5) }}>
+          {/* 4 rows: desktop par label left + field right, mobile/tablet par stacked */}
+          <Box
+            style={{
+              marginTop: isStacked ? 18 : u(26.5),
+            }}
+          >
             {fields.map((field, i) => (
               <Flex
                 key={field.key}
-                align="center"
+                direction={isStacked ? "column" : "row"}
+                align={isStacked ? "stretch" : "center"}
                 justify="space-between"
+                gap={isStacked ? 6 : 16}
                 style={{
-                  height: u(59),
-                  marginBottom: i === fields.length - 1 ? 0 : u(26),
+                  height: isStacked ? "auto" : u(59),
+                  marginBottom:
+                    i === fields.length - 1
+                      ? 0
+                      : isMobile
+                        ? 14
+                        : isStacked
+                          ? 18
+                          : u(26),
+                  minWidth: 0,
                 }}
               >
                 <Text
                   c={C.white}
-                  style={{ fontSize: uMin(28, 14), lineHeight: 1 }}
+                  style={{
+                    fontSize: isMobile ? "14px" : uMin(28, 14),
+                    lineHeight: 1.25,
+                    minWidth: 0,
+                  }}
                 >
                   {field.label}
                 </Text>
@@ -163,18 +203,27 @@ export default function PlatformSettings() {
                   readOnly={!editing}
                   onChange={(e) => setValue(field.key, e.currentTarget.value)}
                   styles={{
-                    root: { width: u(458) },
+                    root: {
+                      width: isMobile
+                        ? "100%"
+                        : isStacked
+                          ? "min(100%, 420px)"
+                          : u(458),
+                      maxWidth: "100%",
+                      flexShrink: 0,
+                    },
                     input: {
-                      height: u(59),
+                      height: isMobile ? 42 : isStacked ? 46 : uMin(59, 38),
                       minHeight: 0,
                       background: C.bg,
                       border: editing
                         ? "1px solid #77716B"
                         : "1px solid transparent",
-                      borderRadius: u(3),
+                      borderRadius: isMobile ? 6 : u(3),
                       color: C.white,
-                      fontSize: uMin(21, 11),
-                      paddingLeft: u(23),
+                      fontSize: isMobile ? "13px" : uMin(21, 12),
+                      paddingLeft: isMobile ? 14 : uMin(23, 12),
+                      paddingRight: isMobile ? 14 : uMin(23, 12),
                     },
                   }}
                 />

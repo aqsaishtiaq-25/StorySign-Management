@@ -10,6 +10,7 @@ import {
   Table,
   Loader,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 
 import Highcharts from "highcharts";
 import HighchartsReactWrapper from "highcharts-react-official";
@@ -159,7 +160,13 @@ const idxOf = (ctx: any): number =>
 
 /* ---------------- chart box ---------------- */
 
-function ChartBox({ options }: { options: Highcharts.Options }) {
+function ChartBox({
+  options,
+  minHeight = 140,
+}: {
+  options: Highcharts.Options;
+  minHeight?: number;
+}) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
 
@@ -184,7 +191,7 @@ function ChartBox({ options }: { options: Highcharts.Options }) {
   );
 
   return (
-    <div ref={wrapRef} style={{ position: "relative", flex: 1, minHeight: 90 }}>
+    <div ref={wrapRef} style={{ position: "relative", flex: 1, minHeight }}>
       <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
         {height > 0 && (
           <HighchartsReact highcharts={Highcharts} options={merged} />
@@ -200,22 +207,24 @@ function ChartPanel({
   error,
   empty,
   options,
+  minHeight = 140,
 }: {
   loading: boolean;
   error: string;
   empty: boolean;
   options: Highcharts.Options;
+  minHeight?: number;
 }) {
   if (loading) {
     return (
-      <Flex justify="center" align="center" style={{ flex: 1, minHeight: 90 }}>
+      <Flex justify="center" align="center" style={{ flex: 1, minHeight }}>
         <Loader color={cream} size="sm" />
       </Flex>
     );
   }
   if (error) {
     return (
-      <Flex justify="center" align="center" style={{ flex: 1, minHeight: 90 }}>
+      <Flex justify="center" align="center" style={{ flex: 1, minHeight }}>
         <Text c="red.4" size="13px" ta="center">
           {error}
         </Text>
@@ -224,14 +233,14 @@ function ChartPanel({
   }
   if (empty) {
     return (
-      <Flex justify="center" align="center" style={{ flex: 1, minHeight: 90 }}>
+      <Flex justify="center" align="center" style={{ flex: 1, minHeight }}>
         <Text c={muted} size="13px">
           No data available.
         </Text>
       </Flex>
     );
   }
-  return <ChartBox options={options} />;
+  return <ChartBox options={options} minHeight={minHeight} />;
 }
 
 /* ---------------- chart options (asli data se bante hain) ---------------- */
@@ -457,10 +466,12 @@ const thStyle = {
   paddingTop: 6,
   paddingBottom: 6,
   borderBottom: "none",
+  whiteSpace: "nowrap" as const,
 };
 
 const tdStyle = {
   borderBottom: "1px solid rgba(255,255,255,0.12)",
+  whiteSpace: "nowrap" as const,
 };
 
 const selectStyles = {
@@ -493,6 +504,9 @@ const MONTH_CHOICES = [
 /* ================= PAGE ================= */
 
 export default function ReportsAnalytics() {
+  const isStacked = useMediaQuery("(max-width: 960px)");
+  const isMobile = useMediaQuery("(max-width: 600px)");
+
   // Dropdowns: Revenue aur Autograph chart ke mahine alag alag
   const [revMonths, setRevMonths] = useState<number>(6);
   const [reqMonths, setReqMonths] = useState<number>(6);
@@ -559,45 +573,63 @@ export default function ReportsAnalytics() {
 
   /* ---- Top Artist By Requests (sirf top 3) ---- */
   const artists = pickList(topAuthors.data).slice(0, 3);
+  const chartMinHeight = isMobile ? 185 : isStacked ? 195 : 90;
 
   return (
     <ReaderLayout title="Reports & Analytics" activePage="analytics">
       <Box
         style={{
           backgroundColor: dark,
-          borderRadius: "20px",
+          borderRadius: isMobile ? 16 : 20,
           flex: 1,
           minHeight: 0,
-          padding: "18px 20px",
+          padding: isMobile ? 12 : "18px 20px",
           boxSizing: "border-box",
-          overflow: "hidden",
+          overflowY: isStacked ? "auto" : "hidden",
+          overflowX: "hidden",
           display: "flex",
           flexDirection: "column",
-          gap: "14px",
+          gap: isMobile ? 12 : 14,
+          minWidth: 0,
         }}
       >
-        <SimpleGrid cols={4} spacing="md" style={{ flexShrink: 0 }}>
+        <SimpleGrid
+          cols={{ base: 1, xs: 2, md: 4 }}
+          spacing={isMobile ? "xs" : "md"}
+          style={{ flexShrink: 0 }}
+        >
           {stats.map(({ title, value, Icon }) => (
             <Box
               key={title}
               style={{
                 backgroundColor: cream,
-                borderRadius: "14px",
-                padding: "10px 14px",
+                borderRadius: 14,
+                padding: isMobile ? "10px 12px" : "10px 14px",
+                minWidth: 0,
               }}
             >
-              <Group justify="space-between" align="flex-start">
-                <Box>
-                  <Text size="12px" c={numberColor} fw={600}>
+              <Group
+                justify="space-between"
+                align="flex-start"
+                gap={6}
+                wrap="nowrap"
+              >
+                <Box style={{ minWidth: 0 }}>
+                  <Text size="12px" c={numberColor} fw={600} truncate>
                     {title}
                   </Text>
 
-                  <Text size="22px" fw={800} c={numberColor} mt={2}>
+                  <Text
+                    size={isMobile ? "18px" : "22px"}
+                    fw={800}
+                    c={numberColor}
+                    mt={2}
+                  >
                     {value}
                   </Text>
                 </Box>
 
-                <Icon size={18} color={numberColor} />
+                <Icon size={18} color={numberColor} style={{ flexShrink: 0 }} />
               </Group>
             </Box>
           ))}
@@ -612,38 +644,41 @@ export default function ReportsAnalytics() {
         <Box
           style={{
             backgroundColor: panelBg,
-            borderRadius: "16px",
-            padding: "12px 18px",
-            flex: "0.95 1 0",
-            minHeight: 0,
+            borderRadius: 16,
+            padding: isMobile ? "12px 12px" : "12px 18px",
+            flex: isStacked ? "none" : "0.95 1 0",
+            minHeight: isStacked ? "auto" : 0,
             display: "flex",
             flexDirection: "column",
+            minWidth: 0,
           }}
         >
           <SimpleGrid
-            cols={2}
-            spacing="xl"
+            cols={{ base: 1, md: 2 }}
+            spacing={isMobile ? "md" : "xl"}
             style={{
-              flex: 1,
-              minHeight: 0,
-              gridTemplateRows: "minmax(0, 1fr)",
+              flex: isStacked ? "none" : 1,
+              minHeight: isStacked ? "auto" : 0,
+              gridTemplateRows: isStacked ? "auto" : "minmax(0, 1fr)",
             }}
           >
             <Box
               style={{
                 display: "flex",
                 flexDirection: "column",
-                minHeight: 0,
+                minHeight: isStacked ? chartMinHeight + 34 : 0,
                 minWidth: 0,
               }}
             >
               <Flex
                 justify="space-between"
                 align="center"
-                mb={2}
+                wrap="wrap"
+                gap={8}
+                mb={4}
                 style={{ minHeight: 28, flexShrink: 0 }}
               >
-                <Text size="16px" fw={600} c={cream}>
+                <Text size={isMobile ? "14px" : "16px"} fw={600} c={cream}>
                   Revenue Analytics
                 </Text>
 
@@ -663,6 +698,7 @@ export default function ReportsAnalytics() {
                 error={revenue.error}
                 empty={revenueRows.length === 0}
                 options={revenueOptions}
+                minHeight={chartMinHeight}
               />
             </Box>
 
@@ -670,16 +706,16 @@ export default function ReportsAnalytics() {
               style={{
                 display: "flex",
                 flexDirection: "column",
-                minHeight: 0,
+                minHeight: isStacked ? chartMinHeight + 34 : 0,
                 minWidth: 0,
               }}
             >
               <Flex
                 align="center"
-                mb={2}
+                mb={4}
                 style={{ minHeight: 28, flexShrink: 0 }}
               >
-                <Text size="16px" fw={600} c={cream}>
+                <Text size={isMobile ? "14px" : "16px"} fw={600} c={cream}>
                   User Growth
                 </Text>
               </Flex>
@@ -689,34 +725,35 @@ export default function ReportsAnalytics() {
                 error={growth.error}
                 empty={growthRows.length === 0}
                 options={growthOptions}
+                minHeight={chartMinHeight}
               />
             </Box>
           </SimpleGrid>
         </Box>
 
         <SimpleGrid
-          cols={2}
-          spacing="xl"
+          cols={{ base: 1, md: 2 }}
+          spacing={isMobile ? "md" : "xl"}
           style={{
-            flex: "1 1 0",
-            minHeight: 0,
-            gridTemplateRows: "minmax(0, 1fr)",
+            flex: isStacked ? "none" : "1 1 0",
+            minHeight: isStacked ? "auto" : 0,
+            gridTemplateRows: isStacked ? "auto" : "minmax(0, 1fr)",
           }}
         >
           <Box
             style={{
               minWidth: 0,
-              minHeight: 0,
-              overflow: "hidden",
+              minHeight: isStacked ? "auto" : 0,
+              overflow: isStacked ? "visible" : "hidden",
               display: "flex",
               flexDirection: "column",
             }}
           >
             <Text
-              size="20px"
+              size={isMobile ? "17px" : "20px"}
               fw={700}
               c={cream}
-              mb={2}
+              mb={6}
               style={{ flexShrink: 0 }}
             >
               Top Artist By Requests
@@ -735,82 +772,97 @@ export default function ReportsAnalytics() {
                 No data available.
               </Text>
             ) : (
-              <Table
-                horizontalSpacing={0}
-                verticalSpacing={0}
-                style={{ tableLayout: "fixed", width: "100%" }}
-              >
-                <Table.Thead>
-                  <Table.Tr style={{ borderBottom: "none" }}>
-                    <Table.Th style={{ ...thStyle, width: "20%" }}>
-                      Index
-                    </Table.Th>
-                    <Table.Th style={{ ...thStyle, width: "42%" }}>
-                      Profile
-                    </Table.Th>
-                    <Table.Th style={{ ...thStyle, width: "38%" }}>
-                      Sign Requests
-                    </Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-
-                <Table.Tbody>
-                  {artists.map((artist: any, i: number) => (
-                    <Table.Tr
-                      key={artist.index ?? i}
-                      style={{ borderBottom: "none" }}
-                    >
-                      <Table.Td
-                        py={6}
-                        fw={700}
-                        c="#FFE8B6"
-                        style={{ ...tdStyle, fontSize: "13px" }}
+              <Box style={{ width: "100%", overflowX: "auto" }}>
+                <Table
+                  horizontalSpacing={isMobile ? "xs" : 0}
+                  verticalSpacing={0}
+                  style={{
+                    tableLayout: isMobile ? "auto" : "fixed",
+                    width: "100%",
+                    minWidth: isMobile ? 310 : "100%",
+                  }}
+                >
+                  <Table.Thead>
+                    <Table.Tr style={{ borderBottom: "none" }}>
+                      <Table.Th
+                        style={{ ...thStyle, width: isMobile ? "auto" : "20%" }}
                       >
-                        #{artist.index ?? i + 1}
-                      </Table.Td>
-
-                      <Table.Td py={6} style={tdStyle}>
-                        <Group gap={8} wrap="nowrap">
-                          <UserAvatar
-                            url={artist.avatarUrl || artist.avatar}
-                            name={artist.authorName}
-                            size={28}
-                          />
-
-                          <Text
-                            size="12px"
-                            fw={500}
-                            c="#FFFFFF"
-                            truncate
-                            style={{ lineHeight: 1.2 }}
-                          >
-                            {artist.authorName}
-                          </Text>
-                        </Group>
-                      </Table.Td>
-
-                      <Table.Td
-                        py={6}
-                        fw={500}
-                        c="#E0E0E0"
-                        style={{ ...tdStyle, fontSize: "12px" }}
+                        Index
+                      </Table.Th>
+                      <Table.Th
+                        style={{ ...thStyle, width: isMobile ? "auto" : "42%" }}
                       >
-                        {Number(artist.totalRequests ?? 0).toLocaleString()}
-                      </Table.Td>
+                        Profile
+                      </Table.Th>
+                      <Table.Th
+                        style={{ ...thStyle, width: isMobile ? "auto" : "38%" }}
+                      >
+                        Sign Requests
+                      </Table.Th>
                     </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
+                  </Table.Thead>
+
+                  <Table.Tbody>
+                    {artists.map((artist: any, i: number) => (
+                      <Table.Tr
+                        key={artist.index ?? i}
+                        style={{ borderBottom: "none" }}
+                      >
+                        <Table.Td
+                          py={6}
+                          fw={700}
+                          c="#FFE8B6"
+                          style={{ ...tdStyle, fontSize: "13px" }}
+                        >
+                          #{artist.index ?? i + 1}
+                        </Table.Td>
+
+                        <Table.Td py={6} style={tdStyle}>
+                          <Group gap={8} wrap="nowrap">
+                            <UserAvatar
+                              url={artist.avatarUrl || artist.avatar}
+                              name={artist.authorName}
+                              size={28}
+                            />
+
+                            <Text
+                              size="12px"
+                              fw={500}
+                              c="#FFFFFF"
+                              truncate
+                              style={{
+                                lineHeight: 1.2,
+                                maxWidth: isMobile ? 140 : undefined,
+                              }}
+                            >
+                              {artist.authorName}
+                            </Text>
+                          </Group>
+                        </Table.Td>
+
+                        <Table.Td
+                          py={6}
+                          fw={500}
+                          c="#E0E0E0"
+                          style={{ ...tdStyle, fontSize: "12px" }}
+                        >
+                          {Number(artist.totalRequests ?? 0).toLocaleString()}
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Box>
             )}
           </Box>
 
           <Box
             style={{
               minWidth: 0,
-              minHeight: 0,
+              minHeight: isStacked ? chartMinHeight + 56 : 0,
               backgroundColor: panelBg,
-              borderRadius: "16px",
-              padding: "12px 18px",
+              borderRadius: 16,
+              padding: isMobile ? "12px 12px" : "12px 18px",
               boxSizing: "border-box",
               display: "flex",
               flexDirection: "column",
@@ -819,10 +871,12 @@ export default function ReportsAnalytics() {
             <Flex
               justify="space-between"
               align="center"
-              mb={2}
+              wrap="wrap"
+              gap={8}
+              mb={4}
               style={{ minHeight: 28, flexShrink: 0 }}
             >
-              <Text size="14px" fw={600} c={cream}>
+              <Text size={isMobile ? "14px" : "15px"} fw={600} c={cream}>
                 Autograph Requests
               </Text>
 
@@ -842,6 +896,7 @@ export default function ReportsAnalytics() {
               error={requests.error}
               empty={requestRows.length === 0}
               options={requestOptions}
+              minHeight={chartMinHeight}
             />
           </Box>
         </SimpleGrid>
