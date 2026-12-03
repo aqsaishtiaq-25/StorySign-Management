@@ -126,7 +126,13 @@ export async function login(email: string, password: string) {
     body: JSON.stringify({ email, password }),
   });
   const data = await handle(res, "Login failed");
-  localStorage.setItem("token", data.access_token);
+  if (data.access_token) {
+    localStorage.setItem("token", data.access_token);
+  }
+  const r = String(data.role ?? data.user?.role ?? "").toUpperCase();
+  if (r) {
+    localStorage.setItem("role", r);
+  }
   return data;
 }
 
@@ -172,26 +178,34 @@ export function resolveAvatarUrl(url?: string | null): string | null {
 }
 
 export async function loadAvatarSrc(url?: string | null): Promise<string | null> {
-  const resolved = resolveAvatarUrl(url);
-  if (!resolved) return null;
-  if (/^(data:|blob:)/i.test(resolved)) return resolved;
+  try {
+    const resolved = resolveAvatarUrl(url);
+    if (!resolved) return null;
+    if (/^(data:|blob:)/i.test(resolved)) return resolved;
 
-  const token = localStorage.getItem("token");
-  const res = await request(resolved, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  });
-  if (!res.ok) return null;
+    const token = localStorage.getItem("token");
+    const headers: Record<string, string> = token
+      ? { Authorization: `Bearer ${token}` }
+      : {};
 
-  const blob = await res.blob();
-  if (!blob.size || !blob.type.startsWith("image/")) return null;
+    const res = await request(resolved, {
+      headers,
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
 
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result as string);
-    reader.onerror = () => resolve(null);
-    reader.readAsDataURL(blob);
-  });
+    const blob = await res.blob();
+    if (!blob.size || !blob.type.startsWith("image/")) return null;
+
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
 }
 
 export async function updateMyAvatar(file: File) {

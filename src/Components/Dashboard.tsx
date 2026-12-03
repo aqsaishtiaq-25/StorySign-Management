@@ -20,11 +20,13 @@ import {
   FaRegAddressCard,
   FaDollarSign,
   FaEye,
+  FaClock,
+  FaSpinner,
+  FaCheckCircle,
 } from "react-icons/fa";
 
 import Highcharts from "highcharts";
 import HighchartsReactWrapper from "highcharts-react-official";
-import { useAvatarSrc } from "./useAvatarSrc";
 
 const HighchartsReact =
   (HighchartsReactWrapper as any)?.default || HighchartsReactWrapper;
@@ -36,12 +38,16 @@ import {
   getDashboardOverview,
   getDashboardRevenueAnalytics,
   getDashboardUserGrowth,
+  getEbooks,
+  getMyProfile,
   getUsers,
+  resolveAvatarUrl,
 } from "../api";
 
 // "View More" / "View All" / eye icon ke routes: apni route file ke hisaab se theek karein
 const ROUTES = {
   requests: "/requests",
+  ebooks: "/ebooks",
   readers: "/readers",
   authors: "/author-management",
   requestDetail: (id: string) => `/request-detail/${id}`,
@@ -52,6 +58,36 @@ const ROUTES = {
 /* ------------------------------------------------------------------ */
 
 const unwrap = (res: any) => res?.data ?? res;
+
+function extractArray(res: any): any[] {
+  if (Array.isArray(res)) return res;
+  if (!res || typeof res !== "object") return [];
+  for (const k of [
+    "data",
+    "items",
+    "requests",
+    "ebooks",
+    "books",
+    "users",
+    "results",
+  ]) {
+    const val = res[k];
+    if (Array.isArray(val)) return val;
+    if (val && typeof val === "object") {
+      for (const nk of [
+        "items",
+        "data",
+        "requests",
+        "ebooks",
+        "books",
+        "users",
+      ]) {
+        if (Array.isArray(val[nk])) return val[nk];
+      }
+    }
+  }
+  return [];
+}
 
 function toNum(v: unknown): number | null {
   if (typeof v === "number" && Number.isFinite(v)) return v;
@@ -140,7 +176,6 @@ type Series = { categories: string[]; reader: number[]; author: number[] };
 function toSeries(res: any): Series | null {
   const src = unwrap(res);
 
-  // Shakal 1: rows ki array, har row mein month + reader(s) + author(s)
   let rows: any[] | null = null;
   if (Array.isArray(src)) {
     rows = src;
@@ -178,7 +213,6 @@ function toSeries(res: any): Series | null {
     return { categories, reader, author };
   }
 
-  // Shakal 2: object jis mein arrays hon (labels, reader[], author[])
   if (src && typeof src === "object") {
     const keys = Object.keys(src);
     const arrKey = (p: RegExp) =>
@@ -392,6 +426,7 @@ function buildGrowthOptions(s: Series): Highcharts.Options {
 type RequestRow = {
   id: string;
   shortId: string;
+  readerId?: string;
   reader: string;
   readerAvatar: string;
   author: string;
@@ -407,9 +442,45 @@ type UserRow = {
   avatar: string;
 };
 
+type ScopedEbookRow = {
+  id: string;
+  title: string;
+  subtitle: string;
+  avatar: string;
+};
+
 function fullName(u: any) {
   if (!u) return "Unknown";
   return `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || "Unknown";
+}
+
+function extractAvatarUrl(obj: any): string {
+  if (!obj || typeof obj !== "object") return "";
+  return (
+    obj.avatarUrl ??
+    obj.avatar_url ??
+    obj.avatar ??
+    obj.profileImage ??
+    obj.profile_image ??
+    obj.photoUrl ??
+    obj.photo ??
+    ""
+  );
+}
+
+function extractCoverUrl(obj: any): string {
+  if (!obj || typeof obj !== "object") return "";
+  return (
+    obj.coverUrl ??
+    obj.cover_url ??
+    obj.coverImage ??
+    obj.cover_image ??
+    obj.imageUrl ??
+    obj.image_url ??
+    obj.thumbnailUrl ??
+    obj.thumbnail ??
+    extractAvatarUrl(obj)
+  );
 }
 
 const initialsOf = (name: string): string =>
@@ -430,12 +501,22 @@ function UserAvatar({
   name: string;
   size?: number;
 }) {
-  const src = useAvatarSrc(url);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [url]);
+
+  const resolvedSrc = !imgFailed ? resolveAvatarUrl(url) : null;
+
   return (
     <Avatar
-      src={src}
+      src={resolvedSrc}
       radius="xl"
       size={size}
+      imageProps={{
+        onError: () => setImgFailed(true),
+      }}
       styles={{
         placeholder: {
           backgroundColor: "#91451F",
@@ -452,9 +533,11 @@ function UserAvatar({
 
 function statusLabel(raw: unknown): RequestRow["status"] {
   const s = String(raw ?? "").toUpperCase();
-  if (s === "COMPLETED") return "Delivered";
+  if (s === "COMPLETED" || s === "DELIVERED" || s === "SIGNED") {
+    return "Delivered";
+  }
   if (s === "REJECTED") return "Rejected";
-  if (s === "IN_PROGRESS") return "In progress";
+  if (s === "IN_PROGRESS" || s === "ACCEPTED") return "In progress";
   return "Pending";
 }
 
@@ -495,22 +578,197 @@ export default function Dashboard() {
   const titleColor = "#6A4335";
   const numberColor = "#2A1005";
 
+  const [role, setRole] = useState<string>(() =>
+    String(localStorage.getItem("role") ?? "").toUpperCase(),
+  );
+
   const [overview, setOverview] = useState<any>(null);
   const [revenue, setRevenue] = useState<Series | null>(null);
   const [growth, setGrowth] = useState<Series | null>(null);
   const [requests, setRequests] = useState<RequestRow[]>([]);
+  const [allScopedRequests, setAllScopedRequests] = useState<RequestRow[]>([]);
+  const [scopedEbooks, setScopedEbooks] = useState<ScopedEbookRow[]>([]);
+  const [scopedEbooksCount, setScopedEbooksCount] = useState<number>(0);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [revenueLoading, setRevenueLoading] = useState(true);
   const [period, setPeriod] = useState<string>("6 Months");
 
+  const isReader = role === "READER";
+  const isAuthor = role === "AUTHOR";
+  const isScopedRole = isReader || isAuthor;
   const months = period === "12 Months" ? 12 : 6;
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
+      setLoading(true);
+      const errs: Record<string, string> = {};
+      const msg = (r: PromiseRejectedResult) =>
+        r.reason instanceof Error ? r.reason.message : "Something went wrong";
+
+      let detectedRole = String(
+        localStorage.getItem("role") ?? "",
+      ).toUpperCase();
+      let currentUserId = "";
+
+      try {
+        const meRes: any = await getMyProfile();
+        if (cancelled) return;
+        const me = meRes?.user ?? meRes?.data ?? meRes;
+        if (me?.role) {
+          detectedRole = String(me.role).toUpperCase();
+          localStorage.setItem("role", detectedRole);
+        }
+        if (me?.id) {
+          currentUserId = String(me.id);
+        }
+        setRole(detectedRole);
+      } catch {
+        // Fallback to localStorage role
+      }
+
+      if (cancelled) return;
+
+      if (detectedRole === "READER" || detectedRole === "AUTHOR") {
+        const isAuthorFlow = detectedRole === "AUTHOR";
+        const [rqRes, ebRes, usRes] = await Promise.allSettled([
+          getAutographRequests(1, 50),
+          getEbooks(1, 50),
+          isAuthorFlow ? Promise.resolve(null) : getUsers(1, 100),
+        ]);
+
+        if (cancelled) return;
+
+        const avatarById = new Map<string, string>();
+        const avatarByName = new Map<string, string>();
+
+        if (!isAuthorFlow && usRes.status === "fulfilled" && usRes.value) {
+          const rawUsers = extractArray(usRes.value);
+          rawUsers.forEach((u) => {
+            const av = extractAvatarUrl(u);
+            if (av) {
+              if (u?.id) avatarById.set(String(u.id), av);
+              const fn = fullName(u).toLowerCase();
+              if (fn !== "unknown") avatarByName.set(fn, av);
+            }
+          });
+        }
+
+        const linkedEbookIds = new Set<string>();
+
+        if (rqRes.status === "fulfilled") {
+          const rawList = extractArray(rqRes.value);
+          const scoped = currentUserId
+            ? rawList.filter((r) => {
+                if (isAuthorFlow) {
+                  const aid = String(r?.author?.id ?? r?.authorId ?? "");
+                  return aid === currentUserId;
+                }
+                const rid = String(
+                  r?.reader?.id ?? r?.readerId ?? r?.userId ?? "",
+                );
+                return !rid || rid === currentUserId;
+              })
+            : rawList;
+
+          scoped.forEach((r) => {
+            const eid = String(r?.ebook?.id ?? r?.ebookId ?? "");
+            if (eid) linkedEbookIds.add(eid);
+          });
+
+          const mapped: RequestRow[] = scoped.map((r) => {
+            const readerName = fullName(r.reader);
+            const readerId = String(r?.reader?.id ?? r?.readerId ?? "");
+            const readerAv =
+              extractAvatarUrl(r.reader) ||
+              (readerId ? avatarById.get(readerId) : "") ||
+              avatarByName.get(readerName.toLowerCase()) ||
+              "";
+
+            const authorName = fullName(r.author);
+            const authorId = String(r?.author?.id ?? r?.authorId ?? "");
+            const authorAv =
+              extractAvatarUrl(r.author) ||
+              (authorId ? avatarById.get(authorId) : "") ||
+              avatarByName.get(authorName.toLowerCase()) ||
+              "";
+
+            return {
+              id: String(r.id),
+              shortId: String(r.id).slice(0, 8),
+              readerId,
+              reader: readerName,
+              readerAvatar: readerAv,
+              author: authorName,
+              authorAvatar: authorAv,
+              book: r.ebook?.title ?? r.bookTitle ?? r.title ?? "-",
+              status: statusLabel(r.status),
+            };
+          });
+
+          setAllScopedRequests(mapped);
+          setRequests(mapped.slice(0, 4));
+        } else {
+          errs.requests = msg(rqRes);
+        }
+
+        if (ebRes.status === "fulfilled") {
+          const rawBooks = extractArray(ebRes.value);
+          const scopedBooks = currentUserId
+            ? rawBooks.filter((b) => {
+                if (isAuthorFlow) {
+                  const bookId = String(b?.id ?? "");
+                  const aid = String(
+                    b?.author?.id ?? b?.authorId ?? b?.assignedAuthorId ?? "",
+                  );
+                  return (
+                    aid === currentUserId ||
+                    (bookId && linkedEbookIds.has(bookId))
+                  );
+                }
+                const ownerId = String(
+                  b?.reader?.id ??
+                    b?.readerId ??
+                    b?.user?.id ??
+                    b?.userId ??
+                    "",
+                );
+                return !ownerId || ownerId === currentUserId;
+              })
+            : rawBooks;
+
+          setScopedEbooksCount(scopedBooks.length);
+          setScopedEbooks(
+            scopedBooks.slice(0, 8).map((b, idx) => ({
+              id: String(b.id ?? idx),
+              title: b.title ?? b.name ?? "Untitled Ebook",
+              subtitle: isAuthorFlow
+                ? b.reader
+                  ? `Reader: ${fullName(b.reader)}`
+                  : b.isSigned
+                    ? "Signed"
+                    : "Pending Signature"
+                : b.author
+                  ? `Author: ${fullName(b.author)}`
+                  : b.status
+                    ? String(b.status)
+                    : "My Ebook",
+              avatar: extractCoverUrl(b),
+            })),
+          );
+        } else {
+          errs.ebooks = msg(ebRes);
+        }
+
+        setErrors(errs);
+        setLoading(false);
+        return;
+      }
+
+      // ADMIN (default flow — untouched)
       const [ov, gr, rq, us] = await Promise.allSettled([
         getDashboardOverview(),
         getDashboardUserGrowth(6),
@@ -520,26 +778,16 @@ export default function Dashboard() {
 
       if (cancelled) return;
 
-      const errs: Record<string, string> = {};
-      const msg = (r: PromiseRejectedResult) =>
-        r.reason instanceof Error ? r.reason.message : "Something went wrong";
-
-      // Overview (cards)
       if (ov.status === "fulfilled") {
-        console.log("Dashboard overview:", ov.value);
         setOverview(unwrap(ov.value));
       } else errs.overview = msg(ov);
 
-      // User growth chart
       if (gr.status === "fulfilled") {
-        console.log("Dashboard user growth:", gr.value);
         const s = toSeries(gr.value);
         if (s) setGrowth(s);
         else errs.growth = "Unexpected response format";
       } else errs.growth = msg(gr);
 
-      // Recent requests
-      // Pehle users ka map bana lein (id -> avatarUrl)
       const avatarById = new Map<string, string>();
       let userList: any[] = [];
 
@@ -550,13 +798,13 @@ export default function Dashboard() {
           : (v?.data?.items ?? v?.data ?? v?.items ?? v?.users ?? []);
         userList = Array.isArray(raw) ? raw : [];
         userList.forEach((u) => {
-          if (u?.id && u?.avatarUrl) {
-            avatarById.set(String(u.id), u.avatarUrl);
+          const av = extractAvatarUrl(u);
+          if (u?.id && av) {
+            avatarById.set(String(u.id), av);
           }
         });
       }
 
-      // Recent requests (ab table ko bhi avatarById se photo mil jayegi)
       if (rq.status === "fulfilled") {
         const list: any[] = Array.isArray(rq.value?.data) ? rq.value.data : [];
         setRequests(
@@ -565,30 +813,33 @@ export default function Dashboard() {
             shortId: String(r.id).slice(0, 8),
             reader: fullName(r.reader),
             readerAvatar:
-              r.reader?.avatarUrl || avatarById.get(String(r.reader?.id)) || "",
+              extractAvatarUrl(r.reader) ||
+              avatarById.get(String(r.reader?.id)) ||
+              "",
             author: fullName(r.author),
             authorAvatar:
-              r.author?.avatarUrl || avatarById.get(String(r.author?.id)) || "",
+              extractAvatarUrl(r.author) ||
+              avatarById.get(String(r.author?.id)) ||
+              "",
             book: r.ebook?.title ?? "-",
             status: statusLabel(r.status),
           })),
         );
       } else errs.requests = msg(rq);
 
-      // Users list (admin ko chhor kar)
       if (us.status === "fulfilled") {
         setUsers(
           userList
             .filter((u) => String(u.role).toUpperCase() !== "ADMIN")
             .slice(0, 12)
             .map((u) => {
-              const role = String(u.role ?? "");
+              const uRole = String(u.role ?? "");
               return {
                 id: String(u.id),
                 name: fullName(u),
                 role:
-                  role.charAt(0).toUpperCase() + role.slice(1).toLowerCase(),
-                avatar: u.avatarUrl ?? "",
+                  uRole.charAt(0).toUpperCase() + uRole.slice(1).toLowerCase(),
+                avatar: extractAvatarUrl(u),
               };
             }),
         );
@@ -604,8 +855,13 @@ export default function Dashboard() {
     };
   }, []);
 
-  // Revenue chart (jab bhi period / months change ho, backend se naya data laayega)
+  // Revenue chart (Admin only)
   useEffect(() => {
+    if (isScopedRole) {
+      setRevenueLoading(false);
+      return;
+    }
+
     let cancelled = false;
     setRevenueLoading(true);
 
@@ -614,7 +870,6 @@ export default function Dashboard() {
         const res = await getDashboardRevenueAnalytics(months);
         if (cancelled) return;
 
-        console.log("Dashboard revenue:", res);
         const s = toSeries(res);
         if (s) {
           setRevenue(s);
@@ -643,9 +898,8 @@ export default function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, [months]);
+  }, [months, isScopedRole]);
 
-  // Dropdown: aakhri 6 ya 12 mahine
   const cut = (s: Series | null): Series | null =>
     s
       ? {
@@ -667,42 +921,125 @@ export default function Dashboard() {
     [growthSeries],
   );
 
-  // Cards ke numbers
+  // Admin cards ke numbers
   const flat = useMemo(() => flatten(overview), [overview]);
   const fmt = (n: number | null, money = false) =>
     n === null ? "-" : money ? formatMoney(n) : n.toLocaleString();
 
-  const statCards = [
-    {
-      title: "Total Revenue",
-      value: fmt(findNumber(flat, [/total.*revenue/i, /revenue/i]), true),
-      icon: <FaDollarSign size={12} color={numberColor} />,
-      circleIcon: true,
-      link: "This Month",
-      to: null as string | null,
-    },
-    {
-      title: "Total Authors",
-      value: fmt(findNumber(flat, [/total.*authors?/i, /authors?/i])),
-      icon: <FaUser size={16} color={numberColor} />,
-      link: "View More",
-      to: ROUTES.authors,
-    },
-    {
-      title: "Total Readers",
-      value: fmt(findNumber(flat, [/total.*readers?/i, /readers?/i])),
-      icon: <FaBook size={16} color={numberColor} />,
-      link: "View More",
-      to: ROUTES.readers,
-    },
-    {
-      title: "New Requests",
-      value: fmt(findNumber(flat, [/new.*requests?/i, /requests?/i])),
-      icon: <FaRegAddressCard size={16} color={numberColor} />,
-      link: "View More",
-      to: ROUTES.requests,
-    },
-  ];
+  const pendingCount = useMemo(
+    () => allScopedRequests.filter((r) => r.status === "Pending").length,
+    [allScopedRequests],
+  );
+  const inProgressCount = useMemo(
+    () => allScopedRequests.filter((r) => r.status === "In progress").length,
+    [allScopedRequests],
+  );
+  const deliveredCount = useMemo(
+    () => allScopedRequests.filter((r) => r.status === "Delivered").length,
+    [allScopedRequests],
+  );
+
+  const statCards = isAuthor
+    ? [
+        {
+          title: "Linked Ebooks",
+          value: scopedEbooksCount.toLocaleString(),
+          icon: <FaBook size={16} color={numberColor} />,
+          circleIcon: false,
+          link: "View More",
+          to: ROUTES.ebooks as string | null,
+        },
+        {
+          title: "Pending Requests",
+          value: pendingCount.toLocaleString(),
+          icon: <FaClock size={16} color={numberColor} />,
+          circleIcon: false,
+          link: "View More",
+          to: ROUTES.requests as string | null,
+        },
+        {
+          title: "In Progress",
+          value: inProgressCount.toLocaleString(),
+          icon: <FaSpinner size={16} color={numberColor} />,
+          circleIcon: false,
+          link: "View More",
+          to: ROUTES.requests as string | null,
+        },
+        {
+          title: "Signed / Delivered",
+          value: deliveredCount.toLocaleString(),
+          icon: <FaCheckCircle size={16} color={numberColor} />,
+          circleIcon: false,
+          link: "View More",
+          to: ROUTES.requests as string | null,
+        },
+      ]
+    : isReader
+      ? [
+          {
+            title: "My Ebooks",
+            value: scopedEbooksCount.toLocaleString(),
+            icon: <FaBook size={16} color={numberColor} />,
+            circleIcon: false,
+            link: "View More",
+            to: ROUTES.ebooks as string | null,
+          },
+          {
+            title: "Pending Requests",
+            value: pendingCount.toLocaleString(),
+            icon: <FaClock size={16} color={numberColor} />,
+            circleIcon: false,
+            link: "View More",
+            to: ROUTES.requests as string | null,
+          },
+          {
+            title: "In Progress",
+            value: inProgressCount.toLocaleString(),
+            icon: <FaSpinner size={16} color={numberColor} />,
+            circleIcon: false,
+            link: "View More",
+            to: ROUTES.requests as string | null,
+          },
+          {
+            title: "Delivered",
+            value: deliveredCount.toLocaleString(),
+            icon: <FaCheckCircle size={16} color={numberColor} />,
+            circleIcon: false,
+            link: "View More",
+            to: ROUTES.requests as string | null,
+          },
+        ]
+      : [
+          {
+            title: "Total Revenue",
+            value: fmt(findNumber(flat, [/total.*revenue/i, /revenue/i]), true),
+            icon: <FaDollarSign size={12} color={numberColor} />,
+            circleIcon: true,
+            link: "This Month",
+            to: null as string | null,
+          },
+          {
+            title: "Total Authors",
+            value: fmt(findNumber(flat, [/total.*authors?/i, /authors?/i])),
+            icon: <FaUser size={16} color={numberColor} />,
+            link: "View More",
+            to: ROUTES.authors,
+          },
+          {
+            title: "Total Readers",
+            value: fmt(findNumber(flat, [/total.*readers?/i, /readers?/i])),
+            icon: <FaBook size={16} color={numberColor} />,
+            link: "View More",
+            to: ROUTES.readers,
+          },
+          {
+            title: "New Requests",
+            value: fmt(findNumber(flat, [/new.*requests?/i, /requests?/i])),
+            icon: <FaRegAddressCard size={16} color={numberColor} />,
+            link: "View More",
+            to: ROUTES.requests,
+          },
+        ];
 
   const emptyMsg = (text: string) => (
     <Flex align="center" justify="center" style={{ flex: 1, minHeight: 150 }}>
@@ -724,7 +1061,16 @@ export default function Dashboard() {
   };
 
   return (
-    <ReaderLayout title="My Dashboard" activePage="dashboard">
+    <ReaderLayout
+      title={
+        isAuthor
+          ? "Author Dashboard"
+          : isReader
+            ? "Reader Dashboard"
+            : "My Dashboard"
+      }
+      activePage="dashboard"
+    >
       <Flex
         direction={isStacked ? "column" : "row"}
         gap={isStacked ? "md" : "xl"}
@@ -750,7 +1096,7 @@ export default function Dashboard() {
             boxSizing: "border-box",
           }}
         >
-          {errors.overview && (
+          {errors.overview && !isScopedRole && (
             <Text size="12px" c="#FF6B6B" mb="xs">
               {errors.overview}
             </Text>
@@ -823,96 +1169,126 @@ export default function Dashboard() {
             ))}
           </SimpleGrid>
 
+          {/* Charts section: Admin only */}
+          {!isScopedRole && (
+            <Box
+              p={isMobile ? 12 : "md"}
+              mb="md"
+              style={{
+                backgroundColor: chartBoxBg,
+                borderRadius: 18,
+                flex: isStacked ? "none" : 1,
+                minHeight: isStacked ? "auto" : 0,
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              <SimpleGrid
+                cols={{ base: 1, md: 2 }}
+                spacing={isMobile ? "md" : "xl"}
+                style={{
+                  flex: isStacked ? "none" : 1,
+                  minHeight: isStacked ? "auto" : 0,
+                  gridTemplateRows: isStacked ? "auto" : "minmax(0, 1fr)",
+                }}
+              >
+                <Box
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    minHeight: isStacked ? 180 : 0,
+                    minWidth: 0,
+                  }}
+                >
+                  <Flex
+                    justify="space-between"
+                    align="center"
+                    wrap="wrap"
+                    gap={8}
+                    mb="xs"
+                    style={{ minHeight: 30, flexShrink: 0 }}
+                  >
+                    <Text
+                      size={isMobile ? "14px" : "16px"}
+                      fw={600}
+                      c="#FFE8B6"
+                    >
+                      Revenue Analytics
+                    </Text>
+
+                    <Select
+                      data={["6 Months", "12 Months"]}
+                      value={period}
+                      onChange={(v) => v && setPeriod(v)}
+                      allowDeselect={false}
+                      w={115}
+                      size="xs"
+                      styles={{
+                        input: {
+                          backgroundColor: "transparent",
+                          border: "1px solid rgba(255,255,255,0.25)",
+                          borderRadius: 20,
+                          color: "#FFFFFF",
+                          fontSize: "11px",
+                        },
+                      }}
+                    />
+                  </Flex>
+
+                  {chartBody(revenueOptions, errors.revenue, revenueLoading)}
+                </Box>
+
+                <Box
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    minHeight: isStacked ? 180 : 0,
+                    minWidth: 0,
+                  }}
+                >
+                  <Flex
+                    align="center"
+                    mb="xs"
+                    style={{ minHeight: 30, flexShrink: 0 }}
+                  >
+                    <Text
+                      size={isMobile ? "14px" : "16px"}
+                      fw={600}
+                      c="#FFE8B6"
+                    >
+                      User Growth
+                    </Text>
+                  </Flex>
+
+                  {chartBody(growthOptions, errors.growth, loading)}
+                </Box>
+              </SimpleGrid>
+            </Box>
+          )}
+
+          {/* Recent Requests Table */}
           <Box
-            p={isMobile ? 12 : "md"}
-            mb="md"
             style={{
-              backgroundColor: chartBoxBg,
-              borderRadius: 18,
-              flex: isStacked ? "none" : 1,
-              minHeight: isStacked ? "auto" : 0,
+              flex: isScopedRole ? 1 : "none",
+              minHeight: 0,
+              minWidth: 0,
+              flexShrink: isScopedRole ? 1 : 0,
               display: "flex",
               flexDirection: "column",
             }}
           >
-            <SimpleGrid
-              cols={{ base: 1, md: 2 }}
-              spacing={isMobile ? "md" : "xl"}
-              style={{
-                flex: isStacked ? "none" : 1,
-                minHeight: isStacked ? "auto" : 0,
-                gridTemplateRows: isStacked ? "auto" : "minmax(0, 1fr)",
-              }}
+            <Flex
+              justify="space-between"
+              align="center"
+              mb="xs"
+              style={{ flexShrink: 0 }}
             >
-              <Box
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  minHeight: isStacked ? 180 : 0,
-                  minWidth: 0,
-                }}
-              >
-                <Flex
-                  justify="space-between"
-                  align="center"
-                  wrap="wrap"
-                  gap={8}
-                  mb="xs"
-                  style={{ minHeight: 30, flexShrink: 0 }}
-                >
-                  <Text size={isMobile ? "14px" : "16px"} fw={600} c="#FFE8B6">
-                    Revenue Analytics
-                  </Text>
-
-                  <Select
-                    data={["6 Months", "12 Months"]}
-                    value={period}
-                    onChange={(v) => v && setPeriod(v)}
-                    allowDeselect={false}
-                    w={115}
-                    size="xs"
-                    styles={{
-                      input: {
-                        backgroundColor: "transparent",
-                        border: "1px solid rgba(255,255,255,0.25)",
-                        borderRadius: 20,
-                        color: "#FFFFFF",
-                        fontSize: "11px",
-                      },
-                    }}
-                  />
-                </Flex>
-
-                {chartBody(revenueOptions, errors.revenue, revenueLoading)}
-              </Box>
-
-              <Box
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  minHeight: isStacked ? 180 : 0,
-                  minWidth: 0,
-                }}
-              >
-                <Flex
-                  align="center"
-                  mb="xs"
-                  style={{ minHeight: 30, flexShrink: 0 }}
-                >
-                  <Text size={isMobile ? "14px" : "16px"} fw={600} c="#FFE8B6">
-                    User Growth
-                  </Text>
-                </Flex>
-
-                {chartBody(growthOptions, errors.growth, loading)}
-              </Box>
-            </SimpleGrid>
-          </Box>
-
-          <Box style={{ flexShrink: 0, minWidth: 0 }}>
-            <Flex justify="space-between" align="center" mb="xs">
               <Text size={isMobile ? "14px" : "16px"} fw={600} c="#FFE8B6">
-                Recent Requests
+                {isAuthor
+                  ? "Incoming Autograph Requests"
+                  : isReader
+                    ? "My Recent Requests"
+                    : "Recent Requests"}
               </Text>
               <Text
                 size="12px"
@@ -924,7 +1300,9 @@ export default function Dashboard() {
               </Text>
             </Flex>
 
-            <Box style={{ width: "100%", overflowX: "auto" }}>
+            <Box
+              style={{ width: "100%", overflowX: "auto", overflowY: "auto" }}
+            >
               <Table
                 verticalSpacing={6}
                 horizontalSpacing={isStacked ? "xs" : "sm"}
@@ -949,8 +1327,8 @@ export default function Dashboard() {
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>ID</Table.Th>
-                    <Table.Th>Reader</Table.Th>
-                    <Table.Th>Author</Table.Th>
+                    {!isReader && <Table.Th>Reader</Table.Th>}
+                    {!isAuthor && <Table.Th>Author</Table.Th>}
                     <Table.Th>Book Name</Table.Th>
                     <Table.Th>Book Status</Table.Th>
                     <Table.Th>Actions</Table.Th>
@@ -965,33 +1343,37 @@ export default function Dashboard() {
                       <Table.Tr key={req.id}>
                         <Table.Td>{req.shortId}</Table.Td>
 
-                        <Table.Td>
-                          <Group gap={6} wrap="nowrap">
-                            <UserAvatar
-                              url={req.readerAvatar}
-                              name={req.reader}
-                              size={20}
-                            />
+                        {!isReader && (
+                          <Table.Td>
+                            <Group gap={6} wrap="nowrap">
+                              <UserAvatar
+                                url={req.readerAvatar}
+                                name={req.reader}
+                                size={20}
+                              />
 
-                            <Text size={isStacked ? "11px" : "12px"}>
-                              {req.reader}
-                            </Text>
-                          </Group>
-                        </Table.Td>
+                              <Text size={isStacked ? "11px" : "12px"}>
+                                {req.reader}
+                              </Text>
+                            </Group>
+                          </Table.Td>
+                        )}
 
-                        <Table.Td>
-                          <Group gap={6} wrap="nowrap">
-                            <UserAvatar
-                              url={req.authorAvatar}
-                              name={req.author}
-                              size={20}
-                            />
+                        {!isAuthor && (
+                          <Table.Td>
+                            <Group gap={6} wrap="nowrap">
+                              <UserAvatar
+                                url={req.authorAvatar}
+                                name={req.author}
+                                size={20}
+                              />
 
-                            <Text size={isStacked ? "11px" : "12px"}>
-                              {req.author}
-                            </Text>
-                          </Group>
-                        </Table.Td>
+                              <Text size={isStacked ? "11px" : "12px"}>
+                                {req.author}
+                              </Text>
+                            </Group>
+                          </Table.Td>
+                        )}
 
                         <Table.Td fw={500}>{req.book}</Table.Td>
 
@@ -1038,20 +1420,42 @@ export default function Dashboard() {
           </Box>
         </Box>
 
+        {/* Right Panel: Reader/Author -> Ebooks | Admin -> Users */}
         <Box
           w={isStacked ? "100%" : 230}
           style={{
             flexShrink: 0,
             height: isStacked ? "auto" : "100%",
             maxHeight: isStacked ? 280 : "100%",
+            backgroundColor: isScopedRole ? innerContainerBg : "transparent",
+            borderRadius: isScopedRole ? (isMobile ? 16 : 24) : 0,
+            padding: isScopedRole ? (isMobile ? 12 : 16) : 0,
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",
+            boxSizing: "border-box",
           }}
         >
-          <Text size={isMobile ? "17px" : "20px"} fw={600} c="#FFE8B6" mb="sm">
-            Users
-          </Text>
+          <Flex
+            justify="space-between"
+            align="center"
+            mb="sm"
+            style={{ flexShrink: 0 }}
+          >
+            <Text size={isMobile ? "17px" : "20px"} fw={600} c="#FFE8B6">
+              {isAuthor ? "Linked Ebooks" : isReader ? "My Ebooks" : "Users"}
+            </Text>
+            {isScopedRole && (
+              <Text
+                size="11px"
+                c="#FFE8B6"
+                style={{ textDecoration: "underline", cursor: "pointer" }}
+                onClick={() => navigate(ROUTES.ebooks)}
+              >
+                View All
+              </Text>
+            )}
+          </Flex>
 
           <Stack
             gap="sm"
@@ -1061,34 +1465,72 @@ export default function Dashboard() {
               scrollbarWidth: "none",
             }}
           >
-            {users.map((user) => (
-              <Group key={user.id} gap="sm" wrap="nowrap">
-                <UserAvatar url={user.avatar} name={user.name} size={36} />
-
-                <Box style={{ minWidth: 0 }}>
-                  <Text
-                    size="13px"
-                    fw={500}
-                    c="#FFE8B6"
-                    truncate
-                    style={{ lineHeight: 1.2 }}
+            {isScopedRole
+              ? scopedEbooks.map((book) => (
+                  <Group
+                    key={book.id}
+                    gap="sm"
+                    wrap="nowrap"
+                    style={{ cursor: "pointer" }}
+                    onClick={() => navigate(ROUTES.ebooks)}
                   >
-                    {user.name}
-                  </Text>
-                  <Text
-                    size="11px"
-                    c="#8C8C8C"
-                    truncate
-                    style={{ lineHeight: 1.2 }}
-                  >
-                    {user.role}
-                  </Text>
-                </Box>
-              </Group>
-            ))}
+                    <UserAvatar url={book.avatar} name={book.title} size={36} />
 
-            {!loading && users.length === 0 && (
-              <Text size="12px" c="#B8B4B0">
+                    <Box style={{ minWidth: 0 }}>
+                      <Text
+                        size="13px"
+                        fw={500}
+                        c="#FFE8B6"
+                        truncate
+                        style={{ lineHeight: 1.2 }}
+                      >
+                        {book.title}
+                      </Text>
+                      <Text
+                        size="11px"
+                        c="#8C8C8C"
+                        truncate
+                        style={{ lineHeight: 1.2 }}
+                      >
+                        {book.subtitle}
+                      </Text>
+                    </Box>
+                  </Group>
+                ))
+              : users.map((user) => (
+                  <Group key={user.id} gap="sm" wrap="nowrap">
+                    <UserAvatar url={user.avatar} name={user.name} size={36} />
+
+                    <Box style={{ minWidth: 0 }}>
+                      <Text
+                        size="13px"
+                        fw={500}
+                        c="#FFE8B6"
+                        truncate
+                        style={{ lineHeight: 1.2 }}
+                      >
+                        {user.name}
+                      </Text>
+                      <Text
+                        size="11px"
+                        c="#8C8C8C"
+                        truncate
+                        style={{ lineHeight: 1.2 }}
+                      >
+                        {user.role}
+                      </Text>
+                    </Box>
+                  </Group>
+                ))}
+
+            {!loading && isScopedRole && scopedEbooks.length === 0 && (
+              <Text size="xs" c="#8C8C8C">
+                {errors.ebooks ?? "No ebooks found."}
+              </Text>
+            )}
+
+            {!loading && !isScopedRole && users.length === 0 && (
+              <Text size="xs" c="#8C8C8C">
                 {errors.users ?? "No users found."}
               </Text>
             )}

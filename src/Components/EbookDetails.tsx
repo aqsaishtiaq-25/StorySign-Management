@@ -22,6 +22,7 @@ import {
   getUserById,
   getMyProfile,
   getAllAutographRequests,
+  resolveAvatarUrl,
   signAutographRequestDefault,
   unsignAutographRequest,
 } from "../api";
@@ -66,10 +67,15 @@ export default function EbookDetails() {
 
   const [busy, setBusy] = useState<Busy>("");
   const [actionError, setActionError] = useState("");
+  const [coverFailed, setCoverFailed] = useState(false);
 
   const innerBg = "#211E1E";
   const accent = "#FFE8B6";
   const brown = "#8C451F";
+
+  useEffect(() => {
+    setCoverFailed(false);
+  }, [ebook?.coverUrl, id]);
 
   useEffect(() => {
     if (!id) return;
@@ -102,6 +108,9 @@ export default function EbookDetails() {
 
         const meRes: any = await safe(() => getMyProfile());
         const meData = meRes?.data ?? meRes?.user ?? meRes;
+        const currentRole = String(
+          meData?.role ?? localStorage.getItem("role") ?? "",
+        ).toUpperCase();
 
         const requests: any[] = data.autographRequests ?? [];
         const signedRequest =
@@ -111,11 +120,15 @@ export default function EbookDetails() {
         let readerData: any =
           data.reader ?? requests.find((r) => r.reader)?.reader ?? null;
 
-        if (!readerData && meData?.id && meData.id === data.readerId) {
-          readerData = meData;
+        if (!readerData && meData) {
+          if (!data.readerId || meData.id === data.readerId) {
+            readerData = meData;
+          }
         }
-        if (!readerData) readerData = await fetchUser(data.readerId);
-        if (!readerData) {
+        if (!readerData && currentRole !== "READER") {
+          readerData = await fetchUser(data.readerId);
+        }
+        if (!readerData && currentRole !== "READER") {
           const all: any[] =
             (await safe(() => getAllAutographRequests())) ?? [];
           readerData =
@@ -131,7 +144,9 @@ export default function EbookDetails() {
         ) {
           authorData = meData;
         }
-        if (!authorData) authorData = await fetchUser(signedRequest?.authorId);
+        if (!authorData && signedRequest?.authorId) {
+          authorData = await fetchUser(signedRequest.authorId);
+        }
 
         if (!cancelled) {
           setReader(readerData);
@@ -157,7 +172,9 @@ export default function EbookDetails() {
   const signedRequest =
     requests.find((r) => r.status === "COMPLETED") ?? requests[0];
 
-  const role = String(me?.role ?? "").toUpperCase();
+  const role = String(
+    me?.role ?? localStorage.getItem("role") ?? "",
+  ).toUpperCase();
   const isAdmin = role === "ADMIN";
 
   // Is author ki wo request jo Accept ho chuki hai (In progress)
@@ -172,6 +189,9 @@ export default function EbookDetails() {
   const signedBy = isSigned ? fullName(author) || "-" : "-";
   const signedDate = isSigned ? formatDate(signedRequest?.updatedAt) : "-";
   const authorMessage = signedRequest?.authorMessage ?? "";
+
+  const resolvedCover =
+    !coverFailed && ebook?.coverUrl ? resolveAvatarUrl(ebook.coverUrl) : null;
 
   const reload = () => setReloadKey((k) => k + 1);
 
@@ -293,11 +313,9 @@ export default function EbookDetails() {
                 }}
               >
                 <img
-                  src={ebook.coverUrl || bookImg}
+                  src={resolvedCover || bookImg}
                   alt={ebook.title}
-                  onError={(e) => {
-                    e.currentTarget.src = bookImg;
-                  }}
+                  onError={() => setCoverFailed(true)}
                   style={{
                     width: "100%",
                     height: "100%",

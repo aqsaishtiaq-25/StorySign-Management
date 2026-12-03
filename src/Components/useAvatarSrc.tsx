@@ -14,23 +14,36 @@ export function useAvatarSrc(
     let cancelled = false;
 
     if (!url) {
+      if (blobRef.current) {
+        URL.revokeObjectURL(blobRef.current);
+        blobRef.current = null;
+      }
       setSrc(null);
       return;
     }
 
-    loadAvatarSrc(url)
+    Promise.resolve()
+      .then(() => loadAvatarSrc(url))
       .then((s) => {
         if (cancelled) {
           if (s && s.startsWith("blob:")) URL.revokeObjectURL(s);
           return;
         }
         // purana blob hata do, naya lagao
-        if (blobRef.current) URL.revokeObjectURL(blobRef.current);
+        if (blobRef.current && blobRef.current !== s) {
+          URL.revokeObjectURL(blobRef.current);
+        }
         blobRef.current = s && s.startsWith("blob:") ? s : null;
-        setSrc(s);
+        setSrc(s || null);
       })
       .catch(() => {
-        if (!cancelled) setSrc(null);
+        if (!cancelled) {
+          if (blobRef.current) {
+            URL.revokeObjectURL(blobRef.current);
+            blobRef.current = null;
+          }
+          setSrc(null);
+        }
       });
 
     return () => {

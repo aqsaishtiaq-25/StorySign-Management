@@ -39,25 +39,117 @@ import { SearchContext } from "./SearchContext.ts";
 import { useAvatarSrc } from "./useAvatarSrc";
 import { getDeviceToken, onForegroundNotification } from "../firebase";
 
+type ActivePageKey =
+  | "dashboard"
+  | "reader"
+  | "author"
+  | "ebooks"
+  | "requests"
+  | "subscription"
+  | "autograph"
+  | "notifications"
+  | "analytics"
+  | "queries"
+  | "settings"
+  | "privacy"
+  | "faqs"
+  | "profile";
+
 interface ReaderLayoutProps {
   children: any;
   title: string;
-  activePage?:
-    | "dashboard"
-    | "reader"
-    | "author"
-    | "ebooks"
-    | "requests"
-    | "subscription"
-    | "autograph"
-    | "notifications"
-    | "analytics"
-    | "queries"
-    | "settings"
-    | "privacy"
-    | "faqs"
-    | "profile";
+  activePage?: ActivePageKey;
 }
+
+interface SidebarNavItem {
+  key: ActivePageKey;
+  label: string;
+  icon: any;
+  path: string | null;
+}
+
+const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
+  { key: "reader", label: "Reader", icon: FaUser, path: "/readers" },
+  {
+    key: "author",
+    label: "Author",
+    icon: FaUserCheck,
+    path: "/author-management",
+  },
+  { key: "ebooks", label: "Ebooks", icon: FaBook, path: "/ebooks" },
+  {
+    key: "requests",
+    label: "Requests",
+    icon: FaRegListAlt,
+    path: "/requests",
+  },
+  {
+    key: "subscription",
+    label: "Subscription",
+    icon: FaBriefcaseMedical,
+    path: "/subscription-plans",
+  },
+  {
+    key: "autograph",
+    label: "Autograph Fee",
+    icon: BiDollarCircle,
+    path: "/autograph",
+  },
+  {
+    key: "notifications",
+    label: "Notifications",
+    icon: FaBell,
+    path: "/notification",
+  },
+  {
+    key: "analytics",
+    label: "Analytics",
+    icon: BiLineChart,
+    path: "/reports-analytics",
+  },
+  {
+    key: "queries",
+    label: "Queries",
+    icon: MdOutlineFeedback,
+    path: "/query-management",
+  },
+  {
+    key: "settings",
+    label: "Settings",
+    icon: FaCog,
+    path: "/platform-settings",
+  },
+  {
+    key: "privacy",
+    label: "Privacy Policy",
+    icon: MdPrivacyTip,
+    path: "/privacy-policy",
+  },
+  { key: "faqs", label: "FAQs", icon: FaQuestionCircle, path: "/faqs" },
+  { key: "profile", label: "Profile", icon: FaUserCircle, path: "/profile" },
+];
+
+const READER_ALLOWED_KEYS: ActivePageKey[] = [
+  "ebooks",
+  "requests",
+  "notifications",
+  "queries",
+  "privacy",
+  "faqs",
+  "profile",
+];
+
+const AUTHOR_ALLOWED_KEYS: ActivePageKey[] = [
+  "ebooks",
+  "requests",
+  "subscription",
+  "notifications",
+  "analytics",
+  "queries",
+  "privacy",
+  "faqs",
+  "profile",
+];
 
 const initialsOf = (name: string): string =>
   name
@@ -84,6 +176,10 @@ export default function ReaderLayout({
     return () => clearTimeout(t);
   }, [searchText]);
 
+  const [role, setRole] = useState<string>(() =>
+    String(localStorage.getItem("role") ?? "").toUpperCase(),
+  );
+
   const [me, setMe] = useState<{
     name: string;
     email: string;
@@ -103,6 +199,13 @@ export default function ReaderLayout({
           if (cancelled) return;
           const p = data?.user ?? data?.data ?? data;
           const name = `${p?.firstName ?? ""} ${p?.lastName ?? ""}`.trim();
+          const r = String(
+            p?.role ?? localStorage.getItem("role") ?? "",
+          ).toUpperCase();
+          if (r) {
+            localStorage.setItem("role", r);
+            setRole(r);
+          }
           setMe({
             name,
             email: p?.email ?? "",
@@ -162,96 +265,17 @@ export default function ReaderLayout({
   const accentCardBg = "#FFE8B6";
   const titleColor = "#6A4335";
 
-  const navIcons: any[] = [
-    FaUser,
-    FaUserCheck,
-    FaBook,
-    FaRegListAlt,
-    FaBriefcaseMedical,
-    BiDollarCircle,
-    FaBell,
-    BiLineChart,
-    MdOutlineFeedback,
-    FaCog,
-    MdPrivacyTip,
-    FaQuestionCircle,
-    FaUserCircle,
-  ];
-
-  const navRoutes: (string | null)[] = [
-    "/readers",
-    "/author-management",
-    "/ebooks",
-    "/requests",
-    "/subscription-plans",
-    "/autograph",
-    "/notification",
-    "/reports-analytics",
-    "/query-management",
-    "/platform-settings",
-    "/privacy-policy",
-    "/faqs",
-    "/profile",
-  ];
+  const visibleNavItems = SIDEBAR_NAV_ITEMS.filter((item) => {
+    if (role === "READER") return READER_ALLOWED_KEYS.includes(item.key);
+    if (role === "AUTHOR") return AUTHOR_ALLOWED_KEYS.includes(item.key);
+    return true;
+  });
 
   const isDashboard = activePage === "dashboard";
-
-  const activeIndex = isDashboard
-    ? -1
-    : activePage === "reader"
-      ? 0
-      : activePage === "author"
-        ? 1
-        : activePage === "ebooks"
-          ? 2
-          : activePage === "requests"
-            ? 3
-            : activePage === "subscription"
-              ? 4
-              : activePage === "autograph"
-                ? 5
-                : activePage === "notifications"
-                  ? 6
-                  : activePage === "queries"
-                    ? 8
-                    : activePage === "settings"
-                      ? 9
-                      : activePage === "privacy"
-                        ? 10
-                        : activePage === "faqs"
-                          ? 11
-                          : activePage === "profile"
-                            ? 12
-                            : 7;
-
-  const activeLabel =
-    activePage === "dashboard"
-      ? "Dashboard"
-      : activePage === "reader"
-        ? "Reader"
-        : activePage === "author"
-          ? "Author"
-          : activePage === "ebooks"
-            ? "Ebooks"
-            : activePage === "requests"
-              ? "Requests"
-              : activePage === "subscription"
-                ? "Subscription"
-                : activePage === "autograph"
-                  ? "Autograph Fee"
-                  : activePage === "notifications"
-                    ? "Notifications"
-                    : activePage === "queries"
-                      ? "Queries"
-                      : activePage === "settings"
-                        ? "Settings"
-                        : activePage === "privacy"
-                          ? "Privacy Policy"
-                          : activePage === "faqs"
-                            ? "FAQs"
-                            : activePage === "profile"
-                              ? "Profile"
-                              : "Analytics";
+  const activeItem = SIDEBAR_NAV_ITEMS.find((item) => item.key === activePage);
+  const activeLabel = isDashboard
+    ? "Dashboard"
+    : (activeItem?.label ?? "Analytics");
 
   const goTo = (path: string | null) => {
     if (path) navigate(path);
@@ -260,6 +284,7 @@ export default function ReaderLayout({
   const handleLogout = () => {
     sessionStorage.removeItem("storysign_fcm_token");
     localStorage.removeItem("token");
+    localStorage.removeItem("role");
     navigate("/", { replace: true });
   };
 
@@ -373,12 +398,13 @@ export default function ReaderLayout({
               </UnstyledButton>
             )}
 
-            {navIcons.map((Icon, idx) => {
-              if (idx === activeIndex) {
+            {visibleNavItems.map((item) => {
+              const Icon = item.icon;
+              if (item.key === activePage) {
                 return (
                   <UnstyledButton
-                    key={idx}
-                    onClick={() => goTo(navRoutes[idx])}
+                    key={item.key}
+                    onClick={() => goTo(item.path)}
                     style={{ display: "flex", flexShrink: 0 }}
                   >
                     {activeBlock(Icon)}
@@ -388,12 +414,12 @@ export default function ReaderLayout({
 
               return (
                 <UnstyledButton
-                  key={idx}
-                  onClick={() => goTo(navRoutes[idx])}
+                  key={item.key}
+                  onClick={() => goTo(item.path)}
                   style={{
                     display: "flex",
                     flexShrink: 0,
-                    cursor: navRoutes[idx] ? "pointer" : "default",
+                    cursor: item.path ? "pointer" : "default",
                   }}
                 >
                   <Icon
